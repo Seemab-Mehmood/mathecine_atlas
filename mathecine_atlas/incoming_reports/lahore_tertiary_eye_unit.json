@@ -1,0 +1,125 @@
+{
+  "schema_version": "1.0",
+  "report_id": "MATHECINE-LHR-EYE-01-2026Q4",
+  "generated_at": "2026-11-18T09:15:00Z",
+  "generator": "MATHECINE Lens v1.0 (MoLab Pakistan)",
+  "site_metadata": {
+    "site_id": "LHR-EYE-01",
+    "site_name": "Lahore Tertiary Eye Unit",
+    "city": "Lahore",
+    "province": "Punjab",
+    "country": "Pakistan",
+    "region": "South Asia",
+    "specialty": "Ophthalmology (Diabetic Retinopathy)",
+    "task": "Referable Diabetic Retinopathy Screening",
+    "model_name": "RetinaNet-DR v2.4",
+    "clinical_setting": "Urban",
+    "scanner_tier": "Tier 1 - High-End Tabletop",
+    "device_model": "Topcon TRC-NW400"
+  },
+  "cohort_summary": {
+    "total_cases": 620,
+    "positive_cases": 186,
+    "negative_cases": 434,
+    "prevalence": 0.3,
+    "data_readiness_score": 96.5,
+    "phi_scrubbed": true,
+    "certification_status": "Certified (>=90%)"
+  },
+  "local_metrics": {
+    "sensitivity": {
+      "value": 0.871,
+      "ci_low": 0.8228,
+      "ci_high": 0.9192,
+      "se": 0.0246
+    },
+    "specificity": {
+      "value": 0.9032,
+      "ci_low": 0.8754,
+      "ci_high": 0.931,
+      "se": 0.0142
+    },
+    "auroc": {
+      "value": 0.928,
+      "ci_low": 0.9013,
+      "ci_high": 0.9547,
+      "se": 0.0136
+    },
+    "ece": {
+      "value": 0.048,
+      "ci_low": 0.0347,
+      "ci_high": 0.0613,
+      "se": 0.0068
+    }
+  },
+  "global_benchmark": {
+    "source": "FDA / EyePACS & Messidor-2 Western Validation Cohort",
+    "sensitivity": 0.935,
+    "specificity": 0.94,
+    "auroc": 0.968
+  },
+  "recalibration": {
+    "method": "Platt Scaling (Logistic Calibration)",
+    "default_threshold": 0.5,
+    "recommended_local_threshold": 0.41,
+    "post_recalibration_ece": 0.021
+  },
+  "subgroups": {
+    "clinical_setting": {
+      "Urban": {
+        "n": 470,
+        "sensitivity": 0.889,
+        "specificity": 0.916,
+        "auroc": 0.941
+      },
+      "Rural": {
+        "n": 150,
+        "sensitivity": 0.815,
+        "specificity": 0.863,
+        "auroc": 0.887
+      }
+    },
+    "sex": {
+      "Female": {
+        "n": 298,
+        "sensitivity": 0.864,
+        "specificity": 0.899,
+        "auroc": 0.923
+      },
+      "Male": {
+        "n": 322,
+        "sensitivity": 0.877,
+        "specificity": 0.907,
+        "auroc": 0.933
+      }
+    },
+    "age_group": {
+      "18-44": {
+        "n": 118,
+        "sensitivity": 0.896,
+        "specificity": 0.921,
+        "auroc": 0.946
+      },
+      "45-64": {
+        "n": 342,
+        "sensitivity": 0.878,
+        "specificity": 0.908,
+        "auroc": 0.933
+      },
+      "65+": {
+        "n": 160,
+        "sensitivity": 0.838,
+        "specificity": 0.88,
+        "auroc": 0.904
+      }
+    },
+    "scanner_tier": {
+      "Tier 1 - High-End Tabletop": {
+        "n": 620,
+        "sensitivity": 0.871,
+        "specificity": 0.903,
+        "auroc": 0.928
+      }
+    }
+  }
+}

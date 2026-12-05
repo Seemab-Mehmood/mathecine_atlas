@@ -1,0 +1,125 @@
+{
+  "schema_version": "1.0",
+  "report_id": "MATHECINE-MUX-OPD-04-2026Q4",
+  "generated_at": "2026-11-29T08:30:00Z",
+  "generator": "MATHECINE Lens v1.0 (MoLab Pakistan)",
+  "site_metadata": {
+    "site_id": "MUX-OPD-04",
+    "site_name": "Multan General OPD",
+    "city": "Multan",
+    "province": "Punjab",
+    "country": "Pakistan",
+    "region": "South Asia",
+    "specialty": "Ophthalmology (Diabetic Retinopathy)",
+    "task": "Referable Diabetic Retinopathy Screening",
+    "model_name": "RetinaNet-DR v2.4",
+    "clinical_setting": "Rural",
+    "scanner_tier": "Tier 3 - Handheld / Portable",
+    "device_model": "Remidio FOP Smartphone Fundus"
+  },
+  "cohort_summary": {
+    "total_cases": 315,
+    "positive_cases": 104,
+    "negative_cases": 211,
+    "prevalence": 0.3302,
+    "data_readiness_score": 88.4,
+    "phi_scrubbed": true,
+    "certification_status": "Conditional (70-89%)"
+  },
+  "local_metrics": {
+    "sensitivity": {
+      "value": 0.74,
+      "ci_low": 0.6557,
+      "ci_high": 0.8243,
+      "se": 0.043
+    },
+    "specificity": {
+      "value": 0.815,
+      "ci_low": 0.7627,
+      "ci_high": 0.8673,
+      "se": 0.0267
+    },
+    "auroc": {
+      "value": 0.832,
+      "ci_low": 0.7799,
+      "ci_high": 0.8841,
+      "se": 0.0266
+    },
+    "ece": {
+      "value": 0.114,
+      "ci_low": 0.0862,
+      "ci_high": 0.1418,
+      "se": 0.0142
+    }
+  },
+  "global_benchmark": {
+    "source": "FDA / EyePACS & Messidor-2 Western Validation Cohort",
+    "sensitivity": 0.935,
+    "specificity": 0.94,
+    "auroc": 0.968
+  },
+  "recalibration": {
+    "method": "Isotonic Regression + Threshold Re-Optimization",
+    "default_threshold": 0.5,
+    "recommended_local_threshold": 0.31,
+    "post_recalibration_ece": 0.041
+  },
+  "subgroups": {
+    "clinical_setting": {
+      "Urban": {
+        "n": 74,
+        "sensitivity": 0.794,
+        "specificity": 0.854,
+        "auroc": 0.874
+      },
+      "Rural": {
+        "n": 241,
+        "sensitivity": 0.723,
+        "specificity": 0.803,
+        "auroc": 0.819
+      }
+    },
+    "sex": {
+      "Female": {
+        "n": 162,
+        "sensitivity": 0.728,
+        "specificity": 0.808,
+        "auroc": 0.824
+      },
+      "Male": {
+        "n": 153,
+        "sensitivity": 0.753,
+        "specificity": 0.822,
+        "auroc": 0.84
+      }
+    },
+    "age_group": {
+      "18-44": {
+        "n": 63,
+        "sensitivity": 0.786,
+        "specificity": 0.849,
+        "auroc": 0.868
+      },
+      "45-64": {
+        "n": 164,
+        "sensitivity": 0.748,
+        "specificity": 0.821,
+        "auroc": 0.839
+      },
+      "65+": {
+        "n": 88,
+        "sensitivity": 0.692,
+        "specificity": 0.78,
+        "auroc": 0.793
+      }
+    },
+    "scanner_tier": {
+      "Tier 3 - Handheld / Portable": {
+        "n": 315,
+        "sensitivity": 0.74,
+        "specificity": 0.815,
+        "auroc": 0.832
+      }
+    }
+  }
+}

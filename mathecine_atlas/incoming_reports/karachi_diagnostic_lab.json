@@ -1,0 +1,125 @@
+{
+  "schema_version": "1.0",
+  "report_id": "MATHECINE-KHI-RAD-03-2026Q4",
+  "generated_at": "2026-11-25T14:05:00Z",
+  "generator": "MATHECINE Lens v1.0 (MoLab Pakistan)",
+  "site_metadata": {
+    "site_id": "KHI-RAD-03",
+    "site_name": "Karachi Diagnostic Lab",
+    "city": "Karachi",
+    "province": "Sindh",
+    "country": "Pakistan",
+    "region": "South Asia",
+    "specialty": "Radiology (Chest X-Ray Pneumonia & TB)",
+    "task": "Thoracic Pneumonia & Tuberculosis Triage",
+    "model_name": "CheXDetect Pro v1.9",
+    "clinical_setting": "Urban",
+    "scanner_tier": "Tier 2 - Mid-Tier Clinical",
+    "device_model": "Siemens Multix Fusion DR"
+  },
+  "cohort_summary": {
+    "total_cases": 540,
+    "positive_cases": 178,
+    "negative_cases": 362,
+    "prevalence": 0.3296,
+    "data_readiness_score": 94.8,
+    "phi_scrubbed": true,
+    "certification_status": "Certified (>=90%)"
+  },
+  "local_metrics": {
+    "sensitivity": {
+      "value": 0.837,
+      "ci_low": 0.7827,
+      "ci_high": 0.8913,
+      "se": 0.0277
+    },
+    "specificity": {
+      "value": 0.876,
+      "ci_low": 0.8421,
+      "ci_high": 0.9099,
+      "se": 0.0173
+    },
+    "auroc": {
+      "value": 0.906,
+      "ci_low": 0.875,
+      "ci_high": 0.937,
+      "se": 0.0158
+    },
+    "ece": {
+      "value": 0.064,
+      "ci_low": 0.0471,
+      "ci_high": 0.0809,
+      "se": 0.0086
+    }
+  },
+  "global_benchmark": {
+    "source": "CheXpert / MIMIC-CXR North American Reference Cohort",
+    "sensitivity": 0.92,
+    "specificity": 0.925,
+    "auroc": 0.955
+  },
+  "recalibration": {
+    "method": "Platt Scaling (Logistic Calibration)",
+    "default_threshold": 0.5,
+    "recommended_local_threshold": 0.39,
+    "post_recalibration_ece": 0.026
+  },
+  "subgroups": {
+    "clinical_setting": {
+      "Urban": {
+        "n": 428,
+        "sensitivity": 0.851,
+        "specificity": 0.887,
+        "auroc": 0.917
+      },
+      "Rural": {
+        "n": 112,
+        "sensitivity": 0.784,
+        "specificity": 0.834,
+        "auroc": 0.864
+      }
+    },
+    "sex": {
+      "Female": {
+        "n": 248,
+        "sensitivity": 0.829,
+        "specificity": 0.871,
+        "auroc": 0.901
+      },
+      "Male": {
+        "n": 292,
+        "sensitivity": 0.844,
+        "specificity": 0.88,
+        "auroc": 0.91
+      }
+    },
+    "age_group": {
+      "18-44": {
+        "n": 204,
+        "sensitivity": 0.86,
+        "specificity": 0.896,
+        "auroc": 0.924
+      },
+      "45-64": {
+        "n": 216,
+        "sensitivity": 0.836,
+        "specificity": 0.875,
+        "auroc": 0.905
+      },
+      "65+": {
+        "n": 120,
+        "sensitivity": 0.8,
+        "specificity": 0.844,
+        "auroc": 0.877
+      }
+    },
+    "scanner_tier": {
+      "Tier 2 - Mid-Tier Clinical": {
+        "n": 540,
+        "sensitivity": 0.837,
+        "specificity": 0.876,
+        "auroc": 0.906
+      }
+    }
+  }
+}

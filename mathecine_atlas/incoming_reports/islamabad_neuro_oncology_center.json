@@ -1,0 +1,125 @@
+{
+  "schema_version": "1.0",
+  "report_id": "MATHECINE-ISB-NEURO-05-2026Q4",
+  "generated_at": "2026-12-02T16:20:00Z",
+  "generator": "MATHECINE Lens v1.0 (MoLab Pakistan)",
+  "site_metadata": {
+    "site_id": "ISB-NEURO-05",
+    "site_name": "Islamabad Neuro-Oncology Center",
+    "city": "Islamabad",
+    "province": "ICT",
+    "country": "Pakistan",
+    "region": "South Asia",
+    "specialty": "Neuro-Oncology (Brain MRI Triage)",
+    "task": "High-Grade Glioma & Intracranial Mass Triage",
+    "model_name": "NeuroTriage-MRI v2.0",
+    "clinical_setting": "Urban",
+    "scanner_tier": "Tier 1 - High-End Clinical MRI",
+    "device_model": "Siemens MAGNETOM Vida 3T"
+  },
+  "cohort_summary": {
+    "total_cases": 265,
+    "positive_cases": 92,
+    "negative_cases": 173,
+    "prevalence": 0.3472,
+    "data_readiness_score": 97.4,
+    "phi_scrubbed": true,
+    "certification_status": "Certified (>=90%)"
+  },
+  "local_metrics": {
+    "sensitivity": {
+      "value": 0.902,
+      "ci_low": 0.8412,
+      "ci_high": 0.9628,
+      "se": 0.031
+    },
+    "specificity": {
+      "value": 0.925,
+      "ci_low": 0.8858,
+      "ci_high": 0.9642,
+      "se": 0.02
+    },
+    "auroc": {
+      "value": 0.951,
+      "ci_low": 0.9192,
+      "ci_high": 0.9828,
+      "se": 0.0162
+    },
+    "ece": {
+      "value": 0.036,
+      "ci_low": 0.0215,
+      "ci_high": 0.0505,
+      "se": 0.0074
+    }
+  },
+  "global_benchmark": {
+    "source": "BraTS / Multi-Center European & US 3T Neuro-Oncology MRI Benchmark",
+    "sensitivity": 0.945,
+    "specificity": 0.952,
+    "auroc": 0.976
+  },
+  "recalibration": {
+    "method": "Temperature Scaling",
+    "default_threshold": 0.5,
+    "recommended_local_threshold": 0.45,
+    "post_recalibration_ece": 0.017
+  },
+  "subgroups": {
+    "clinical_setting": {
+      "Urban": {
+        "n": 196,
+        "sensitivity": 0.914,
+        "specificity": 0.934,
+        "auroc": 0.959
+      },
+      "Rural": {
+        "n": 69,
+        "sensitivity": 0.868,
+        "specificity": 0.899,
+        "auroc": 0.928
+      }
+    },
+    "sex": {
+      "Female": {
+        "n": 118,
+        "sensitivity": 0.897,
+        "specificity": 0.921,
+        "auroc": 0.948
+      },
+      "Male": {
+        "n": 147,
+        "sensitivity": 0.906,
+        "specificity": 0.928,
+        "auroc": 0.953
+      }
+    },
+    "age_group": {
+      "18-44": {
+        "n": 74,
+        "sensitivity": 0.916,
+        "specificity": 0.936,
+        "auroc": 0.96
+      },
+      "45-64": {
+        "n": 121,
+        "sensitivity": 0.904,
+        "specificity": 0.926,
+        "auroc": 0.952
+      },
+      "65+": {
+        "n": 70,
+        "sensitivity": 0.884,
+        "specificity": 0.912,
+        "auroc": 0.94
+      }
+    },
+    "scanner_tier": {
+      "Tier 1 - High-End Clinical MRI": {
+        "n": 265,
+        "sensitivity": 0.902,
+        "specificity": 0.925,
+        "auroc": 0.951
+      }
+    }
+  }
+}

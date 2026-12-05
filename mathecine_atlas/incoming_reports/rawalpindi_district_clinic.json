@@ -1,0 +1,125 @@
+{
+  "schema_version": "1.0",
+  "report_id": "MATHECINE-RWP-TB-02-2026Q4",
+  "generated_at": "2026-11-21T11:40:00Z",
+  "generator": "MATHECINE Lens v1.0 (MoLab Pakistan)",
+  "site_metadata": {
+    "site_id": "RWP-TB-02",
+    "site_name": "Rawalpindi District Clinic",
+    "city": "Rawalpindi",
+    "province": "Punjab",
+    "country": "Pakistan",
+    "region": "South Asia",
+    "specialty": "Pulmonology (Chest X-Ray TB)",
+    "task": "Pulmonary Tuberculosis Screening",
+    "model_name": "CXR-TB CAD v3.1",
+    "clinical_setting": "Rural",
+    "scanner_tier": "Tier 3 - Handheld / Portable",
+    "device_model": "Fujifilm FDR Xair Portable"
+  },
+  "cohort_summary": {
+    "total_cases": 410,
+    "positive_cases": 115,
+    "negative_cases": 295,
+    "prevalence": 0.2805,
+    "data_readiness_score": 91.2,
+    "phi_scrubbed": true,
+    "certification_status": "Certified (>=90%)"
+  },
+  "local_metrics": {
+    "sensitivity": {
+      "value": 0.774,
+      "ci_low": 0.6976,
+      "ci_high": 0.8504,
+      "se": 0.039
+    },
+    "specificity": {
+      "value": 0.831,
+      "ci_low": 0.7883,
+      "ci_high": 0.8737,
+      "se": 0.0218
+    },
+    "auroc": {
+      "value": 0.858,
+      "ci_low": 0.8123,
+      "ci_high": 0.9037,
+      "se": 0.0233
+    },
+    "ece": {
+      "value": 0.092,
+      "ci_low": 0.0697,
+      "ci_high": 0.1143,
+      "se": 0.0114
+    }
+  },
+  "global_benchmark": {
+    "source": "WHO Pre-Qualification / European & North American TB CXR Benchmark",
+    "sensitivity": 0.91,
+    "specificity": 0.905,
+    "auroc": 0.945
+  },
+  "recalibration": {
+    "method": "Isotonic Regression + Temperature Scaling",
+    "default_threshold": 0.5,
+    "recommended_local_threshold": 0.34,
+    "post_recalibration_ece": 0.034
+  },
+  "subgroups": {
+    "clinical_setting": {
+      "Urban": {
+        "n": 92,
+        "sensitivity": 0.822,
+        "specificity": 0.868,
+        "auroc": 0.893
+      },
+      "Rural": {
+        "n": 318,
+        "sensitivity": 0.76,
+        "specificity": 0.82,
+        "auroc": 0.848
+      }
+    },
+    "sex": {
+      "Female": {
+        "n": 184,
+        "sensitivity": 0.761,
+        "specificity": 0.822,
+        "auroc": 0.849
+      },
+      "Male": {
+        "n": 226,
+        "sensitivity": 0.785,
+        "specificity": 0.838,
+        "auroc": 0.865
+      }
+    },
+    "age_group": {
+      "18-44": {
+        "n": 172,
+        "sensitivity": 0.798,
+        "specificity": 0.852,
+        "auroc": 0.877
+      },
+      "45-64": {
+        "n": 158,
+        "sensitivity": 0.771,
+        "specificity": 0.828,
+        "auroc": 0.856
+      },
+      "65+": {
+        "n": 80,
+        "sensitivity": 0.728,
+        "specificity": 0.792,
+        "auroc": 0.821
+      }
+    },
+    "scanner_tier": {
+      "Tier 3 - Handheld / Portable": {
+        "n": 410,
+        "sensitivity": 0.774,
+        "specificity": 0.831,
+        "auroc": 0.858
+      }
+    }
+  }
+}
