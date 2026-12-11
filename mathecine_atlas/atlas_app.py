@@ -38,17 +38,9 @@ if str(PROJECT_ROOT) not in sys.path:
 MOLAB_LOGO_PATH = PROJECT_ROOT / "assets" / "molab_pakistan_logo.jpg"
 
 from src.auditor_portal import (  # noqa: E402
-    BENCHMARK_FILES_PER_HOUR,
+    APPLICATION_COLUMNS,
     DEFAULT_APPLICATIONS_CSV,
-    HONEYPOT_MIN_ACCURACY_PCT,
-    HONEYPOT_RATE,
-    HOURLY_RATE_USD,
-    QUALIFICATION_QUESTIONS,
-    RATE_PER_FILE_USD,
-    SANDBOX_PASS_SCORE_PCT,
-    calculate_auditor_earnings,
     get_aggregate_application_stats,
-    grade_qualification_sandbox,
     save_auditor_application,
 )
 from src.meta_pooler import (  # noqa: E402
@@ -88,6 +80,7 @@ from src.training_portal import (  # noqa: E402
     save_volunteer_submission,
     start_training_session,
     submit_completed_training,
+    sync_csv_row_to_github,
 )
 
 # ---------------------------------------------------------------------------
@@ -165,8 +158,8 @@ SUBGROUP_DIM_OPTIONS = {
 # Page Configuration
 # ---------------------------------------------------------------------------
 st.set_page_config(
-    page_title="MATHECINE — An Initiative of MoLab Pakistan | Pilot Launch & Training",
-    page_icon=str(MOLAB_LOGO_PATH) if MOLAB_LOGO_PATH.exists() else "🩺",
+    page_title="MATHECINE — An Initiative of MoLab Pakistan",
+    page_icon=str(MOLAB_LOGO_PATH) if MOLAB_LOGO_PATH.exists() else "M",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
@@ -295,9 +288,9 @@ def inject_clinical_css() -> None:
                 background-color: {CANVAS} !important;
             }}
             .block-container {{
-                padding-top: 1.4rem;
-                padding-bottom: 3rem;
-                max-width: 1380px;
+                padding-top: 1.5rem;
+                padding-bottom: 3.2rem;
+                max-width: 1120px;
             }}
 
             /* Bullet-proof high-contrast text overrides (prevents transparent fonts in dark mode) */
@@ -427,36 +420,36 @@ def inject_clinical_css() -> None:
                 background-color: {TEAL_DARK} !important;
             }}
 
-            /* Institutional Masthead */
+            /* Institutional Masthead (Minimalist Light-Accent Editorial) */
             .atlas-masthead {{
-                background: linear-gradient(135deg, {NAVY} 0%, {NAVY_MID} 62%, #0F766E 100%);
+                background: {WHITE};
+                border: 1px solid {BORDER};
                 border-top: 4px solid {TEAL};
                 border-radius: 14px;
-                padding: 1.45rem 1.75rem;
-                color: {WHITE} !important;
-                box-shadow: 0 8px 24px rgba(15, 41, 66, 0.14);
+                padding: 1.4rem 1.75rem;
+                color: {NAVY} !important;
+                box-shadow: 0 2px 10px rgba(15, 41, 66, 0.05);
                 margin-bottom: 0.9rem;
                 display: flex;
                 align-items: center;
-                gap: 1.4rem;
+                gap: 1.35rem;
                 flex-wrap: wrap;
             }}
             .masthead-logo-wrap {{
-                background: #FFFFFF;
-                border-radius: 14px;
-                padding: 0.42rem;
-                width: 96px;
-                height: 96px;
+                background: {WHITE};
+                border-radius: 12px;
+                padding: 0.25rem;
+                width: 88px;
+                height: 88px;
                 flex-shrink: 0;
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
-                border: 2px solid rgba(153, 246, 228, 0.7);
+                border: 1px solid {BORDER};
             }}
             .masthead-logo-wrap img {{
-                width: 84px;
-                height: 84px;
+                width: 78px;
+                height: 78px;
                 object-fit: contain;
                 border-radius: 8px;
                 display: block;
@@ -469,104 +462,101 @@ def inject_clinical_css() -> None:
                 display: flex;
                 flex-wrap: wrap;
                 gap: 0.45rem;
-                margin-top: 0.75rem;
+                margin-top: 0.7rem;
             }}
             .masthead-pill {{
                 display: inline-block;
-                font-size: 0.75rem;
-                font-weight: 700;
-                letter-spacing: 0.03em;
-                padding: 0.24rem 0.7rem;
+                font-size: 0.74rem;
+                font-weight: 600;
+                letter-spacing: 0.02em;
+                padding: 0.2rem 0.65rem;
                 border-radius: 999px;
-                background: rgba(255, 255, 255, 0.14);
-                border: 1px solid rgba(255, 255, 255, 0.28);
-                color: #F8FAFC !important;
+                background: {CANVAS};
+                border: 1px solid {BORDER};
+                color: {SLATE} !important;
             }}
             .masthead-pill.live {{
-                background: rgba(16, 185, 129, 0.24);
-                border-color: #6EE7B7;
-                color: #ECFDF5 !important;
+                background: {TEAL_BG};
+                border-color: {TEAL_BORDER};
+                color: {TEAL_DARK} !important;
             }}
             .masthead-pill.volunteer {{
-                background: rgba(245, 158, 11, 0.25);
-                border-color: #FCD34D;
-                color: #FFFBEB !important;
+                background: {AMBER_BG};
+                border-color: {AMBER_BORDER};
+                color: #92400E !important;
             }}
             .pilot-banner {{
-                background: linear-gradient(90deg, #F0FDFA 0%, #FFFFFF 60%, #FFFBEB 100%);
-                border: 1px solid {TEAL_BORDER};
-                border-left: 5px solid {TEAL};
-                border-radius: 12px;
-                padding: 0.95rem 1.2rem;
+                background: {WHITE};
+                border: 1px solid {BORDER};
+                border-left: 4px solid {TEAL};
+                border-radius: 10px;
+                padding: 0.85rem 1.15rem;
+                color: {SLATE} !important;
+                font-size: 0.91rem;
+                line-height: 1.55;
+                margin: 0.45rem 0 0.95rem 0;
+            }}
+            .pilot-banner strong {{
                 color: {NAVY} !important;
-                font-size: 0.92rem;
-                line-height: 1.5;
-                margin: 0.5rem 0 0.95rem 0;
             }}
             .beginner-card {{
                 background: {WHITE};
                 border: 1px solid {BORDER};
-                border-top: 4px solid {TEAL};
                 border-radius: 12px;
-                padding: 1.15rem 1.25rem;
+                padding: 1.2rem 1.3rem;
                 height: 100%;
-                box-shadow: 0 2px 6px rgba(15, 41, 66, 0.05);
             }}
-            .beginner-card.navy {{ border-top-color: {NAVY}; }}
-            .beginner-card.amber {{ border-top-color: {AMBER}; }}
+            .beginner-card.navy {{ border-color: {BORDER}; }}
+            .beginner-card.amber {{ border-color: {BORDER}; }}
             .beginner-step-tag {{
                 display: inline-block;
-                font-size: 0.72rem;
-                font-weight: 800;
+                font-size: 0.71rem;
+                font-weight: 700;
                 text-transform: uppercase;
                 letter-spacing: 0.06em;
                 color: {TEAL_DARK} !important;
                 background: {TEAL_BG};
                 border: 1px solid {TEAL_BORDER};
-                padding: 0.16rem 0.55rem;
+                padding: 0.14rem 0.55rem;
                 border-radius: 999px;
-                margin-bottom: 0.5rem;
+                margin-bottom: 0.55rem;
             }}
             .training-status-bar {{
                 background: {WHITE};
                 border: 1px solid {BORDER};
-                border-left: 4px solid {NAVY};
+                border-left: 3px solid {TEAL};
                 border-radius: 10px;
                 padding: 0.75rem 1.1rem;
                 display: flex;
                 flex-wrap: wrap;
                 gap: 1.1rem;
                 align-items: center;
-                font-size: 0.87rem;
+                font-size: 0.86rem;
                 margin-bottom: 0.85rem;
             }}
             .atlas-kicker {{
                 display: inline-block;
-                font-size: 0.75rem;
-                font-weight: 600;
+                font-size: 0.74rem;
+                font-weight: 700;
                 letter-spacing: 0.06em;
                 text-transform: uppercase;
-                background: rgba(13, 148, 136, 0.24);
-                border: 1px solid rgba(153, 246, 228, 0.45);
-                color: #CCFBF1 !important;
-                padding: 0.25rem 0.7rem;
-                border-radius: 999px;
-                margin-bottom: 0.65rem;
+                color: {TEAL_DARK} !important;
+                margin-bottom: 0.25rem;
             }}
             .atlas-title {{
                 margin: 0;
-                font-size: 2.05rem;
+                font-size: 1.95rem;
                 font-weight: 800;
-                letter-spacing: -0.02em;
-                color: {WHITE} !important;
+                letter-spacing: -0.025em;
+                color: {NAVY} !important;
                 line-height: 1.15;
             }}
             .atlas-subtitle {{
-                margin: 0.4rem 0 0 0;
-                font-size: 1.03rem;
+                margin: 0.35rem 0 0 0;
+                font-size: 0.98rem;
                 font-weight: 400;
-                color: #E2E8F0 !important;
-                line-height: 1.45;
+                color: {SLATE} !important;
+                line-height: 1.5;
             }}
 
             /* Pre-Launch Transparency Notice */
@@ -1496,103 +1486,6 @@ def build_missingness_chart(missingness_by_column: dict[str, Any]) -> go.Figure:
     return fig
 
 
-def build_earnings_curve(
-    current_files_per_hour: int,
-    current_hours_per_week: int,
-    honeypot_accuracy_pct: float,
-    usd_to_pkr: float,
-) -> go.Figure:
-    """Compact Plotly chart projecting monthly USD earnings across weekly hours & throughput tiers."""
-    hours_grid = list(range(5, 41, 5))
-    tiers = [
-        ("Entry Tier (240 files/hr)", 240, "#94A3B8", "dot"),
-        (f"MATHECINE Benchmark ({BENCHMARK_FILES_PER_HOUR} files/hr)", int(BENCHMARK_FILES_PER_HOUR), TEAL, "solid"),
-        ("Senior Tier (480 files/hr)", 480, NAVY, "dash"),
-    ]
-
-    fig = go.Figure()
-    for label, fph, color, dash in tiers:
-        y_monthly = []
-        for hrs in hours_grid:
-            calc = calculate_auditor_earnings(
-                files_per_hour=fph,
-                hours_per_week=hrs,
-                honeypot_accuracy_pct=max(honeypot_accuracy_pct, float(HONEYPOT_MIN_ACCURACY_PCT)),
-                usd_to_pkr=usd_to_pkr,
-            )
-            monthly = _to_float(
-                _pick(calc, "monthly_usd", "monthly_earnings_usd", "monthly_pay_usd"),
-                fph * float(RATE_PER_FILE_USD) * hrs * 4.0,
-            )
-            y_monthly.append(monthly)
-        fig.add_trace(
-            go.Scatter(
-                x=hours_grid,
-                y=y_monthly,
-                mode="lines+markers",
-                name=label,
-                line=dict(color=color, width=2.4, dash=dash),
-                marker=dict(size=6),
-                hovertemplate=f"<b>{label}</b><br>%{{x}} hrs/wk → <b>$%{{y:,.0f}} USD/mo</b><extra></extra>",
-            )
-        )
-
-    # Highlight user's current selection
-    cur = calculate_auditor_earnings(
-        files_per_hour=current_files_per_hour,
-        hours_per_week=current_hours_per_week,
-        honeypot_accuracy_pct=honeypot_accuracy_pct,
-        usd_to_pkr=usd_to_pkr,
-    )
-    cur_eligible = bool(
-        _pick(
-            cur,
-            "qa_eligible",
-            "payout_eligible",
-            "eligible",
-            "is_eligible",
-            default=(honeypot_accuracy_pct >= float(HONEYPOT_MIN_ACCURACY_PCT)),
-        )
-    )
-    cur_monthly = _to_float(
-        _pick(cur, "monthly_usd", "monthly_earnings_usd", "monthly_pay_usd"),
-        current_files_per_hour * float(RATE_PER_FILE_USD) * current_hours_per_week * 4.0,
-    )
-    fig.add_trace(
-        go.Scatter(
-            x=[current_hours_per_week],
-            y=[cur_monthly],
-            mode="markers",
-            name="Your Current Plan",
-            marker=dict(
-                symbol="diamond",
-                size=14,
-                color=TEAL if cur_eligible else CRIMSON,
-                line=dict(color=NAVY, width=2),
-            ),
-            hovertemplate=(
-                f"<b>Your Selection ({current_files_per_hour} files/hr, {current_hours_per_week} hrs/wk)</b><br>"
-                f"Projected Monthly: <b>${cur_monthly:,.2f} USD</b><br>"
-                f"QA Status: {'Eligible' if cur_eligible else 'Paused (<92% Honey-Pot)'}<extra></extra>"
-            ),
-        )
-    )
-
-    fig.update_layout(
-        template="plotly_white",
-        height=275,
-        margin=dict(l=14, r=18, t=30, b=42),
-        paper_bgcolor=WHITE,
-        plot_bgcolor=WHITE,
-        font=dict(family=PLOTLY_FONT, color=NAVY, size=11.5),
-        legend=dict(orientation="h", yanchor="bottom", y=1.03, xanchor="left", x=0.0, font=dict(size=10.5)),
-        xaxis=dict(title="Weekly Commitment (Hours / Week)", dtick=5, gridcolor="#F1F5F9"),
-        yaxis=dict(title="Monthly Earnings (USD)", tickprefix="$", gridcolor="#F1F5F9"),
-        hoverlabel=dict(bgcolor=WHITE, bordercolor=NAVY, font=dict(color=NAVY)),
-    )
-    return fig
-
-
 # ---------------------------------------------------------------------------
 # Zero-Experience Welcome, Pilot Run Status & Always-Open Volunteer Form
 # ---------------------------------------------------------------------------
@@ -1841,8 +1734,8 @@ def render_beginner_welcome_and_volunteer_hub() -> None:
                 st.dataframe(trk_df, width="stretch", hide_index=True)
             else:
                 st.info(
-                    "**Next Recommended Step:** After signing up, click **Tab 2: 🎓 10–20 Min Training Run** "
-                    "to enter your email and earn your verified MoLab Pakistan completion certificate."
+                    "Next step: After signing up, open the 10–20 Min Training tab "
+                    "to enter your email and complete your verified onboarding."
                 )
 
     st.divider()
@@ -2022,9 +1915,9 @@ def render_tab_training_run() -> None:
         mod_res = completed_map.get(mod_id)
         is_done = mod_res is not None
         status_tag = (
-            f"✅ Completed ({mod_res['correct']}/{mod_res['total']} correct)"
+            f"Completed ({mod_res['correct']}/{mod_res['total']} correct)"
             if is_done
-            else f"⏳ {mod['estimated_minutes']} — Complete Checkpoint"
+            else f"{mod['estimated_minutes']} — Complete Checkpoint"
         )
         # Auto-expand the first incomplete module (or Module 2 if PHI exercise still pending)
         expand_default = (mod_id == first_incomplete_id) or (
@@ -2084,9 +1977,9 @@ def render_tab_training_run() -> None:
                 existing_phi = session.get("phi_exercise_result")
                 if existing_phi:
                     if existing_phi["passed"]:
-                        st.success(f"✅ {existing_phi['feedback']}")
+                        st.success(f"Passed — {existing_phi['feedback']}")
                     else:
-                        st.warning(f"⚠️ {existing_phi['feedback']} Adjust your selection above and re-check.")
+                        st.warning(f"Review needed — {existing_phi['feedback']} Adjust your selection above and re-check.")
 
             # Checkpoint Questions for this Module
             st.markdown("---")
@@ -2126,11 +2019,10 @@ def render_tab_training_run() -> None:
 
             if mod_res:
                 for idx_d, det in enumerate(mod_res.get("details", []), start=1):
-                    icon = "✅" if det["is_correct"] else "❌"
                     if det["is_correct"]:
-                        st.success(f"{icon} **Q{idx_d} Correct:** {det['explanation']}")
+                        st.success(f"Correct — Q{idx_d}: {det['explanation']}")
                     else:
-                        st.error(f"{icon} **Q{idx_d} Review:** {det['explanation']} (You may retry above anytime.)")
+                        st.error(f"Review — Q{idx_d}: {det['explanation']} (You may retry above anytime.)")
 
     # ------------------------------------------------------------------
     # STEP 3: FINAL VERIFIED TRAINING SUBMISSION FORM (GITHUB SYNCED)
@@ -2159,10 +2051,10 @@ def render_tab_training_run() -> None:
                 unsafe_allow_html=True,
             )
             if gh_info.get("remote_url"):
-                st.markdown(f"🔗 **GitHub Record Location:** `{gh_info['remote_path']}`")
+                st.markdown(f"**GitHub Record Location:** `{gh_info['remote_path']}`")
             cert_txt = format_training_certificate_text(rec)
             st.download_button(
-                label="⬇️ Download Verified Training Completion Receipt (.txt)",
+                label="Download Verified Training Completion Receipt (.txt)",
                 data=cert_txt.encode("utf-8"),
                 file_name=f"MATHECINE_Training_{rec['verification_code']}.txt",
                 mime="text/plain",
@@ -2170,8 +2062,8 @@ def render_tab_training_run() -> None:
                 width="stretch",
             )
             st.info(
-                "Your verification code has been automatically linked—you can also return to **Tab 1** "
-                "if you have not yet filled out the **Open Pilot Volunteer Form**."
+                "Your verification code has been automatically linked. You can also return to Start Here "
+                "if you have not yet filled out the Open Pilot Volunteer Form."
             )
         elif not progress["ready_to_submit"]:
             with st.container(border=True):
@@ -2181,7 +2073,7 @@ def render_tab_training_run() -> None:
                     f"{TRAINING_PASS_SCORE_PCT:.0f}% across the 10 checkpoints to unlock submission:"
                 )
                 for req in progress["missing_requirements"]:
-                    st.markdown(f"- ⬜ {req}")
+                    st.markdown(f"- [ ] {req}")
         else:
             st.markdown(
                 f'<div class="verdict-pass">'
@@ -2373,115 +2265,11 @@ def render_tab_overview(reports: list[Any], pooled_all: dict[str, Any] | None) -
                 unsafe_allow_html=True,
             )
 
-    # Positioning Matrix: Pre-Training vs Post-Model Clinical Auditing
-    st.markdown(
-        '<div class="section-heading">Strategic Positioning: Where MATHECINE Sits in Clinical AI</div>'
-        '<div class="section-caption">'
-        "Pre-training annotation vendors build models. MATHECINE independently audits, quantifies "
-        "dataset shift, and recalibrates clinical AI <em>after</em> training for safe LMIC deployment."
-        "</div>",
-        unsafe_allow_html=True,
-    )
-
-    p1, p2 = st.columns(2)
-    with p1:
-        st.markdown(
-            _html(
-                """
-                <div class="pos-card-muted">
-                    <span class="badge badge-navy">Upstream Pre-Training Layer</span>
-                    <h4 style="margin:0.55rem 0 0.35rem 0; color:#0F2942;">
-                        Pre-Training Data Platforms (Scale AI, micro1, Mercor)
-                    </h4>
-                    <p style="margin:0; font-size:0.9rem; color:#475569; line-height:1.5;">
-                        Built to help frontier AI labs curate training corpora, annotate raw cloud-uploaded
-                        datasets, and run RLHF preference pipelines <strong>before</strong> a model ships.
-                        They do not operate behind LMIC hospital firewalls or issue regulatory local-shift
-                        certifications for Ministries of Health.
-                    </p>
-                </div>
-                """
-            ),
-            unsafe_allow_html=True,
-        )
-    with p2:
-        st.markdown(
-            _html(
-                """
-                <div class="pos-card-primary">
-                    <span class="badge badge-teal">Post-Model Regulatory &amp; Clinical Layer</span>
-                    <h4 style="margin:0.55rem 0 0.35rem 0; color:#0F2942;">
-                        MATHECINE (Offline Lens + Public Atlas)
-                    </h4>
-                    <p style="margin:0; font-size:0.9rem; color:#0F2942; line-height:1.5;">
-                        Purpose-built for <strong>post-model clinical AI validation, subgroup dataset-shift
-                        auditing, and local probability recalibration</strong> in Pakistan and LMICs. Raw
-                        patient records never leave the hospital firewall; only certified <code>&lt;5 KB</code>
-                        zero-PHI summaries enter the public Atlas.
-                    </p>
-                </div>
-                """
-            ),
-            unsafe_allow_html=True,
-        )
-
-    st.markdown("<div style='height:0.75rem;'></div>", unsafe_allow_html=True)
-
-    st.markdown(
-        _html(
-            """
-            <table class="clinical-table">
-                <thead>
-                    <tr>
-                        <th>Dimension</th>
-                        <th>Pre-Training Data Platforms (Scale AI, micro1, Mercor)</th>
-                        <th class="mathecine-col">MATHECINE (Post-Model Clinical AI Auditing for LMICs)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td class="dim-col">Lifecycle Stage</td>
-                        <td>Pre-training data labeling, RLHF &amp; supervised fine-tuning</td>
-                        <td class="mathecine-cell">Post-model independent clinical validation, bias auditing &amp; deployment monitoring</td>
-                    </tr>
-                    <tr>
-                        <td class="dim-col">Primary Customer</td>
-                        <td>Frontier foundation-model labs &amp; commercial AI vendors</td>
-                        <td class="mathecine-cell">LMIC hospitals, Ministries of Health, DRAP/regulatory bodies &amp; oncology consortia</td>
-                    </tr>
-                    <tr>
-                        <td class="dim-col">Privacy Boundary</td>
-                        <td>Cloud uploads of raw data to distributed external annotator workspaces</td>
-                        <td class="mathecine-cell">100% offline execution behind hospital firewall (<code>MATHECINE Lens</code>) + <code>&lt;5 KB</code> Zero-PHI aggregate JSON sync</td>
-                    </tr>
-                    <tr>
-                        <td class="dim-col">Core Output</td>
-                        <td>Labeled training datasets &amp; preference pairs</td>
-                        <td class="mathecine-cell">1-Page Regulatory Clinical AI Nutrition Label (PDF) + Live DerSimonian–Laird Random-Effects Meta-Analysis</td>
-                    </tr>
-                    <tr>
-                        <td class="dim-col">Geographic Focus</td>
-                        <td>Predominantly US / European training &amp; benchmark ecosystems</td>
-                        <td class="mathecine-cell">Pakistan, South Asia &amp; low-resource LMIC urban/rural hospital networks</td>
-                    </tr>
-                    <tr>
-                        <td class="dim-col">Clinical Recalibration</td>
-                        <td>Out of scope (model behavior fixed at vendor shipping)</td>
-                        <td class="mathecine-cell">Site-specific Platt/Isotonic recalibration, Post-Recal ECE tracking &amp; recommended local operating thresholds</td>
-                    </tr>
-                </tbody>
-            </table>
-            """
-        ),
-        unsafe_allow_html=True,
-    )
-
     # 4-Step Federated Workflow Guide
     st.markdown(
-        '<div class="section-heading">How MATHECINE Works: 4-Step Zero-PHI Federation</div>'
+        '<div class="section-heading">How MATHECINE Works (4 Simple Steps)</div>'
         '<div class="section-caption">'
-        "Designed for strict clinical governance: patient-level data remains permanently inside "
-        "each participating hospital while national and regional benchmarks update in real time."
+        "Patient records stay permanently inside each participating hospital while anonymous safety benchmarks update openly."
         "</div>",
         unsafe_allow_html=True,
     )
@@ -2489,27 +2277,23 @@ def render_tab_overview(reports: list[Any], pooled_all: dict[str, Any] | None) -
     steps = [
         (
             "STEP 01",
-            "Offline Site Audit",
-            "MATHECINE Lens runs 100% offline behind the hospital firewall directly against local "
-            "diagnostic exports and vendor AI probability outputs—requiring zero cloud connectivity.",
+            "Offline Hospital Check",
+            "MATHECINE Lens runs 100% offline inside the hospital against local clinical exports—no cloud upload required.",
         ),
         (
             "STEP 02",
-            "4-Gate PHI & Schema Certification",
-            "Automated local gates strip CNICs, MRNs, and patient names (Gate 1), enforce <5% schema "
-            "missingness (Gate 2), filter corrupted rows (Gate 3), and verify subgroup power (≥90% Certified).",
+            "4-Gate Privacy & Quality Shield",
+            "Automated checks strip patient names, CNICs, and MRNs (Gate 1), verify columns (Gate 2), isolate bad rows (Gate 3), and check subgroup balance (Gate 4).",
         ),
         (
             "STEP 03",
-            "Zero-PHI Aggregate Sync",
-            "Hospital leadership exports a local 1-page Clinical AI Nutrition Label PDF and drops only "
-            "the <5 KB zero-PHI Consortium_Summary.json into incoming_reports/.",
+            "Anonymous Summary Export",
+            "Hospital teams receive a 1-page Clinical AI Nutrition Label PDF locally and share only a tiny (<5 KB) zero-PHI summary file.",
         ),
         (
             "STEP 04",
-            "Live DL Meta-Analysis & Policy Briefs",
-            "MATHECINE Atlas auto-polls incoming summaries, pools South Asian dataset shift via "
-            "DerSimonian–Laird random-effects models, and outputs regulator-ready policy briefs.",
+            "Open Pilot Benchmarks",
+            "MATHECINE Atlas pools those anonymous summaries across partner hospitals to highlight dataset shift and guide safe local deployment.",
         ),
     ]
     step_cols = st.columns(4)
@@ -2523,45 +2307,6 @@ def render_tab_overview(reports: list[Any], pooled_all: dict[str, Any] | None) -
                 f"</div>",
                 unsafe_allow_html=True,
             )
-
-    # MoLab Pakistan Roadmap Bar
-    st.markdown(
-        '<div class="section-heading">MoLab Pakistan Launch Roadmap</div>'
-        '<div class="section-caption">'
-        "Incubated at Mathematical Oncology Lab Pakistan (MoLab) ahead of open public launch on "
-        "January 1, 2027."
-        "</div>",
-        unsafe_allow_html=True,
-    )
-    st.markdown(
-        _html(
-            """
-            <div class="roadmap-grid">
-                <div class="roadmap-item">
-                    <div class="roadmap-date">Q1–Q2 2026</div>
-                    <div class="roadmap-title">Offline Lens Standard</div>
-                    <div class="roadmap-desc">4-Gate PHI/Schema engine and 1-page Clinical AI Nutrition Label specification finalized.</div>
-                </div>
-                <div class="roadmap-item">
-                    <div class="roadmap-date">Q3 2026</div>
-                    <div class="roadmap-title">Multi-Center Pakistan Audits</div>
-                    <div class="roadmap-desc">Federated validation across Breast Oncology, Chest X-Ray TB, and Diabetic Retinopathy cohorts.</div>
-                </div>
-                <div class="roadmap-item">
-                    <div class="roadmap-date">Q4 2026</div>
-                    <div class="roadmap-title">Auditor Network &amp; Policy Briefs</div>
-                    <div class="roadmap-desc">Honey-pot certified clinical auditor onboarding and provincial health ministry review briefings.</div>
-                </div>
-                <div class="roadmap-item launch">
-                    <div class="roadmap-date">January 1, 2027</div>
-                    <div class="roadmap-title">Public Atlas Launch</div>
-                    <div class="roadmap-desc">Open LMIC post-model benchmarking registry live from Mathematical Oncology Lab Pakistan (MoLab).</div>
-                </div>
-            </div>
-            """
-        ),
-        unsafe_allow_html=True,
-    )
 
 
 # ---------------------------------------------------------------------------
@@ -2854,7 +2599,7 @@ def render_tab_leaderboard(reports: list[Any]) -> None:
     d1, d2 = st.columns(2)
     with d1:
         st.download_button(
-            label="⬇ Download Leaderboard CSV",
+            label="Download Leaderboard CSV",
             data=csv_payload,
             file_name="mathecine_atlas_leaderboard.csv",
             mime="text/csv",
@@ -2863,7 +2608,7 @@ def render_tab_leaderboard(reports: list[Any]) -> None:
         )
     with d2:
         st.download_button(
-            label="⬇ Download Executive Policy Brief (.md)",
+            label="Download Executive Policy Brief (.md)",
             data=brief_md,
             file_name="MATHECINE_Atlas_Policy_Brief.md",
             mime="text/markdown",
@@ -3016,7 +2761,7 @@ def render_tab_readiness() -> None:
             )
             template_bytes = _cached_template_csv_bytes()
             st.download_button(
-                label="⬇ Download Sample CSV Template (Pre-Cleaned Schema)",
+                label="Download Sample CSV Template (Pre-Cleaned Schema)",
                 data=template_bytes,
                 file_name="mathecine_sample_cohort_template.csv",
                 mime="text/csv",
@@ -3034,14 +2779,14 @@ def render_tab_readiness() -> None:
             b1, b2 = st.columns(2)
             with b1:
                 run_raw = st.button(
-                    "🧪 Run Sample Pakistani Cohort (Raw Hospital Export)",
+                    "Run Sample Cohort (Raw Hospital Export)",
                     width="stretch",
                     type="primary",
                     key="btn_sample_raw",
                 )
             with b2:
                 run_clean = st.button(
-                    "✅ Run Sample Pakistani Cohort (Pre-Cleaned Certified)",
+                    "Run Sample Cohort (Pre-Cleaned Certified)",
                     width="stretch",
                     key="btn_sample_clean",
                 )
@@ -3319,324 +3064,22 @@ def render_tab_readiness() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Tab 4: Sign Up as a Clinical / Data Auditor
+# Tab 5: Submit Interest to Join MATHECINE Clinical Auditor (Minimalist)
 # ---------------------------------------------------------------------------
 def render_tab_auditor_portal() -> None:
     st.markdown(
-        '<div class="section-heading">MATHECINE Clinical &amp; Data Auditor Network</div>'
+        '<div class="section-heading">Submit Interest to Join MATHECINE Clinical Auditor</div>'
         '<div class="section-caption">'
-        "Join Pakistan's first transparent, clinician-governed external AI auditing workforce—incubated "
-        "at Mathematical Oncology Lab Pakistan (MoLab) for rigorous post-model healthcare verification."
-        "</div>",
-        unsafe_allow_html=True,
-    )
-
-    # Transparent Compensation & QA Hero Pillars
-    p1, p2, p3 = st.columns(3)
-    with p1:
-        st.markdown(
-            _kpi_card_html(
-                "Transparent Benchmark Rate",
-                f"${float(HOURLY_RATE_USD):.2f} USD / hr",
-                f"Benchmarked at {int(BENCHMARK_FILES_PER_HOUR)} validated files/hr (${float(RATE_PER_FILE_USD):.4f}/file)",
-                accent="teal",
-                value_accent="teal",
-            ),
-            unsafe_allow_html=True,
-        )
-    with p2:
-        st.markdown(
-            _kpi_card_html(
-                "Blind Gold-Standard Honey-Pot QA",
-                f"{float(HONEYPOT_RATE) * 100:.0f}% Embedded",
-                f"Requires ≥ {float(HONEYPOT_MIN_ACCURACY_PCT):.0f}% accuracy on blind checks for active payout eligibility",
-                accent="",
-            ),
-            unsafe_allow_html=True,
-        )
-    with p3:
-        st.markdown(
-            _kpi_card_html(
-                "Qualification Standard",
-                f"≥ {float(SANDBOX_PASS_SCORE_PCT):.0f}% Sandbox",
-                f"{len(QUALIFICATION_QUESTIONS)}-question clinical AI auditing & PHI compliance evaluation",
-                accent="teal",
-            ),
-            unsafe_allow_html=True,
-        )
-
-    # Interactive Earnings & Throughput Calculator
-    st.markdown(
-        '<div class="section-heading">Interactive Auditor Earnings &amp; QA Eligibility Calculator</div>'
-        '<div class="section-caption">'
-        "Model your effective hourly, weekly, and monthly earnings (USD &amp; PKR) alongside real-time "
-        "blind honey-pot QA payout eligibility."
-        "</div>",
-        unsafe_allow_html=True,
-    )
-
-    calc_left, calc_right = st.columns([1.0, 1.4])
-    with calc_left:
-        with st.container(border=True):
-            files_per_hour = st.slider(
-                "Validated Files / Hour",
-                min_value=120,
-                max_value=600,
-                value=int(BENCHMARK_FILES_PER_HOUR),
-                step=10,
-                key="calc_files_per_hour",
-            )
-            hours_per_week = st.slider(
-                "Weekly Availability (Hours / Week)",
-                min_value=5,
-                max_value=40,
-                value=20,
-                step=1,
-                key="calc_hours_per_week",
-            )
-            honeypot_acc = st.slider(
-                "Simulated Honey-Pot Accuracy (%)",
-                min_value=80.0,
-                max_value=100.0,
-                value=95.0,
-                step=0.5,
-                key="calc_honeypot_acc",
-            )
-            usd_to_pkr = st.number_input(
-                "USD to PKR Exchange Rate",
-                min_value=200.0,
-                max_value=360.0,
-                value=278.0,
-                step=1.0,
-                key="calc_usd_to_pkr",
-            )
-
-    earnings = calculate_auditor_earnings(
-        files_per_hour=files_per_hour,
-        hours_per_week=hours_per_week,
-        honeypot_accuracy_pct=honeypot_acc,
-        usd_to_pkr=usd_to_pkr,
-    )
-
-    qa_eligible = bool(
-        _pick(
-            earnings,
-            "qa_eligible",
-            "payout_eligible",
-            "eligible",
-            "is_eligible",
-            "meets_qa_threshold",
-            default=(honeypot_acc >= float(HONEYPOT_MIN_ACCURACY_PCT)),
-        )
-    )
-    eff_hourly = _to_float(
-        _pick(earnings, "effective_hourly_usd", "hourly_rate_usd", "hourly_earnings_usd", "effective_hourly_rate_usd"),
-        files_per_hour * float(RATE_PER_FILE_USD),
-    )
-    weekly_usd = _to_float(
-        _pick(earnings, "weekly_usd", "weekly_earnings_usd", "weekly_pay_usd"),
-        eff_hourly * hours_per_week,
-    )
-    monthly_usd = _to_float(
-        _pick(earnings, "monthly_usd", "monthly_earnings_usd", "monthly_pay_usd"),
-        weekly_usd * 4.0,
-    )
-    monthly_pkr = _to_float(
-        _pick(earnings, "monthly_pkr", "monthly_earnings_pkr", "monthly_pay_pkr"),
-        monthly_usd * usd_to_pkr,
-    )
-    hp_per_hour = _to_float(
-        _pick(earnings, "honeypot_files_per_hour", "honeypot_checks_per_hour", "hourly_honeypot_checks", "blind_checks_per_hour"),
-        round(files_per_hour * float(HONEYPOT_RATE), 1),
-    )
-    qa_status_text = str(
-        _pick(
-            earnings,
-            "qa_status",
-            default=(
-                f"Active Paid Tier (≥{float(HONEYPOT_MIN_ACCURACY_PCT):.0f}% Honeypot Accuracy)"
-                if qa_eligible
-                else f"Below {float(HONEYPOT_MIN_ACCURACY_PCT):.0f}% QA Floor — Payout Paused"
-            ),
-        )
-    )
-
-    with calc_right:
-        if qa_eligible:
-            st.markdown(
-                f'<div class="verdict-pass">'
-                f'<strong style="color:{TEAL_DARK};">{_esc(qa_status_text)}</strong> · '
-                f"Simulated honey-pot accuracy (<strong>{honeypot_acc:.1f}%</strong>) meets the "
-                f"<strong>≥{float(HONEYPOT_MIN_ACCURACY_PCT):.0f}%</strong> consortium gold-standard threshold."
-                f"</div>",
-                unsafe_allow_html=True,
-            )
-        else:
-            st.markdown(
-                f'<div class="verdict-fail">'
-                f'<strong style="color:{CRIMSON_DARK};">{_esc(qa_status_text)}</strong> · '
-                f"Simulated honey-pot accuracy (<strong>{honeypot_acc:.1f}%</strong>) is below the "
-                f"mandatory <strong>{float(HONEYPOT_MIN_ACCURACY_PCT):.0f}%</strong> blind verification floor."
-                f"</div>",
-                unsafe_allow_html=True,
-            )
-
-        e1, e2, e3, e4 = st.columns(4)
-        with e1:
-            st.markdown(
-                _kpi_card_html("Effective Hourly", f"${eff_hourly:.2f}", "USD / hour", accent="teal" if qa_eligible else "crimson"),
-                unsafe_allow_html=True,
-            )
-        with e2:
-            st.markdown(
-                _kpi_card_html("Weekly Earnings", f"${weekly_usd:,.2f}", f"At {hours_per_week} hrs / week"),
-                unsafe_allow_html=True,
-            )
-        with e3:
-            st.markdown(
-                _kpi_card_html("Monthly (USD / PKR)", f"${monthly_usd:,.0f}", f"≈ PKR {monthly_pkr:,.0f}", accent="teal" if qa_eligible else "crimson"),
-                unsafe_allow_html=True,
-            )
-        with e4:
-            st.markdown(
-                _kpi_card_html("Honey-Pot Checks", f"{hp_per_hour:.0f} / hr", f"{float(HONEYPOT_RATE)*100:.0f}% blind QA rate"),
-                unsafe_allow_html=True,
-            )
-
-        st.markdown("<div style='height:0.5rem;'></div>", unsafe_allow_html=True)
-        st.plotly_chart(
-            build_earnings_curve(files_per_hour, hours_per_week, honeypot_acc, usd_to_pkr),
-            width="stretch",
-            config=PLOTLY_CONFIG,
-        )
-
-    # 10-Question Sample Qualification Sandbox
-    st.markdown(
-        '<div class="section-heading">10-Question Clinical &amp; Data Auditing Qualification Sandbox</div>'
-        '<div class="section-caption">'
-        f"Complete the sample qualification test below (passing score: ≥{float(SANDBOX_PASS_SCORE_PCT):.0f}%). "
-        "Your score attaches automatically to your auditor application."
-        "</div>",
-        unsafe_allow_html=True,
-    )
-
-    with st.form("auditor_qualification_sandbox"):
-        selected_answers: dict[int, int] = {}
-        for idx, q in enumerate(QUALIFICATION_QUESTIONS, start=1):
-            qid = int(_pick(q, "id", "question_id", "qid", default=idx))
-            topic = str(_pick(q, "category", "topic", "domain", "gate", default="Clinical Auditing"))
-            prompt = str(_pick(q, "question", "prompt", "text", "stem", default=f"Question {idx}"))
-            options = list(_pick(q, "options", "choices", default=[]))
-
-            st.markdown(
-                f"**Q{idx}.** `{topic}` — {prompt}"
-            )
-            chosen_idx = st.radio(
-                label=f"Select answer for Question {idx}",
-                options=list(range(len(options))),
-                format_func=lambda opt_i, opts=options: f"{chr(65 + opt_i)}. {opts[opt_i]}",
-                index=0,
-                label_visibility="collapsed",
-                key=f"sandbox_q_{qid}",
-            )
-            selected_answers[qid] = int(chosen_idx)
-            if idx < len(QUALIFICATION_QUESTIONS):
-                st.divider()
-
-        submit_sandbox = st.form_submit_button(
-            "Grade 10-Question Qualification Sandbox",
-            type="primary",
-            width="stretch",
-        )
-
-    if submit_sandbox:
-        st.session_state["sandbox_result"] = grade_qualification_sandbox(selected_answers)
-        st.session_state["sandbox_answers"] = dict(selected_answers)
-
-    sandbox_res = st.session_state.get("sandbox_result")
-    if sandbox_res is not None:
-        total_q = int(_pick(sandbox_res, "total_questions", "total", "num_questions", default=len(QUALIFICATION_QUESTIONS)))
-        correct_q = int(_pick(sandbox_res, "correct_count", "correct", "num_correct", "score", default=0))
-        score_pct = _to_float(
-            _pick(sandbox_res, "score_pct", "percentage", "percent", "accuracy_pct"),
-            (100.0 * correct_q / total_q) if total_q > 0 else 0.0,
-        )
-        passed_sb = bool(
-            _pick(sandbox_res, "passed", "is_passed", "qualified", default=(score_pct >= float(SANDBOX_PASS_SCORE_PCT)))
-        )
-
-        if passed_sb:
-            st.markdown(
-                f'<div class="verdict-pass">'
-                f'<strong style="color:{TEAL_DARK};">QUALIFICATION SANDBOX PASSED — {correct_q}/{total_q} ({score_pct:.1f}%)</strong><br>'
-                f"Your passing score has been attached to the Auditor Application Form below."
-                f"</div>",
-                unsafe_allow_html=True,
-            )
-        else:
-            st.markdown(
-                f'<div class="verdict-warn">'
-                f'<strong style="color:#B45309;">RETRY RECOMMENDED — {correct_q}/{total_q} ({score_pct:.1f}%)</strong><br>'
-                f"A score of ≥{float(SANDBOX_PASS_SCORE_PCT):.0f}% is required for fast-track certification. "
-                f"Review the clinical explanations below and retake the sandbox anytime."
-                f"</div>",
-                unsafe_allow_html=True,
-            )
-
-        with st.expander("Review All 10 Questions & Clinical Explanations", expanded=False):
-            review_items = _pick(sandbox_res, "per_question", "details", "results", "question_results", "review", "breakdown", default=None)
-            q_lookup = {int(_pick(q, "id", "question_id", default=idx + 1)): q for idx, q in enumerate(QUALIFICATION_QUESTIONS)}
-            saved_ans = st.session_state.get("sandbox_answers", {})
-            if isinstance(review_items, list) and review_items:
-                for i, item in enumerate(review_items, start=1):
-                    qid = int(_pick(item, "id", "question_id", default=i))
-                    q_meta = q_lookup.get(qid, {})
-                    opts = list(_pick(q_meta, "options", "choices", default=[]))
-                    is_ok = bool(_pick(item, "is_correct", "correct", default=False))
-                    icon = "✅" if is_ok else "❌"
-                    q_domain = str(_pick(item, "domain", default=_pick(q_meta, "domain", default="Clinical Auditing")))
-                    q_text = str(_pick(item, "prompt", "question", default=_pick(q_meta, "prompt", "question", default=f"Question {i}")))
-                    explanation = str(_pick(item, "explanation", "rationale", default=_pick(q_meta, "explanation", default="")))
-                    sel_idx = _pick(item, "selected_index", default=saved_ans.get(qid))
-                    corr_idx = _pick(item, "correct_index", default=_pick(q_meta, "correct_index"))
-                    user_ans = opts[int(sel_idx)] if sel_idx is not None and 0 <= int(sel_idx) < len(opts) else "Not answered"
-                    correct_ans = opts[int(corr_idx)] if corr_idx is not None and 0 <= int(corr_idx) < len(opts) else "—"
-                    st.markdown(f"**{icon} Q{i}.** `{q_domain}` — {q_text}")
-                    st.caption(f"Your choice: {user_ans} | Correct answer: {correct_ans}")
-                    if explanation:
-                        st.markdown(f"*{explanation}*")
-                    if i < len(review_items):
-                        st.divider()
-            else:
-                for i, q in enumerate(QUALIFICATION_QUESTIONS, start=1):
-                    qid = int(_pick(q, "id", "question_id", "qid", default=i))
-                    opts = list(_pick(q, "options", "choices", default=[]))
-                    corr_i = int(_pick(q, "correct_index", "answer_index", "correct_option", "correct", default=0))
-                    sel_i = int(saved_ans.get(qid, -1))
-                    icon = "✅" if sel_i == corr_i else "❌"
-                    st.markdown(f"**{icon} Q{i}. {_pick(q, 'prompt', 'question', default='')}**")
-                    corr_txt = opts[corr_i] if 0 <= corr_i < len(opts) else str(corr_i)
-                    sel_txt = opts[sel_i] if 0 <= sel_i < len(opts) else "Not answered"
-                    st.caption(f"Your choice: {sel_txt} | Correct answer: {corr_txt}")
-                    expl = str(_pick(q, "explanation", "rationale", default=""))
-                    if expl:
-                        st.markdown(f"*{expl}*")
-                    if i < len(QUALIFICATION_QUESTIONS):
-                        st.divider()
-
-    # Auditor Application Form + Strictly Aggregate Waitlist Panel
-    st.markdown(
-        '<div class="section-heading">Submit Your Clinical / Data Auditor Application</div>'
-        '<div class="section-caption">'
-        "Applications are recorded for cohort onboarding ahead of the January 1, 2027 public launch. "
-        "Personal contact details are never exposed in the public UI."
+        "Interested in reviewing clinical AI audits with MoLab Pakistan? Submit your interest below. "
+        "Our team reviews submissions during the Pilot Run and reaches out with onboarding details. "
+        "Personal details are never shown publicly."
         "</div>",
         unsafe_allow_html=True,
     )
 
     app_left, app_right = st.columns([1.45, 0.9])
     with app_left:
-        with st.form("auditor_application_form", clear_on_submit=False):
+        with st.form("auditor_interest_form", clear_on_submit=False):
             r1c1, r1c2 = st.columns(2)
             with r1c1:
                 full_name = st.text_input("Full Name *", placeholder="Dr. Ayesha Siddiqui")
@@ -3652,66 +3095,46 @@ def render_tab_auditor_portal() -> None:
             r3c1, r3c2 = st.columns(2)
             with r3c1:
                 role = st.selectbox(
-                    "Clinical / Technical Role *",
+                    "Clinical / Technical Background *",
                     options=[
                         "MBBS / Medical Officer",
                         "Radiology / Pathology Resident",
-                        "Consultant Oncologist / Clinical Specialist",
+                        "Consultant / Clinical Specialist",
                         "Biostatistician / Clinical Data Scientist",
                         "Clinical Research Coordinator",
                         "Biomedical Engineer / Medical Physicist",
-                        "Other Healthcare / Data Auditor",
+                        "Medical Student / Trainee",
+                        "Other Healthcare or Data Background",
                     ],
                 )
             with r3c2:
                 specialty_focus = st.selectbox(
-                    "Primary Specialty Focus *",
+                    "Area of Clinical Interest *",
                     options=[
-                        "Breast Oncology / Mammography",
                         "Pulmonology / Chest X-Ray & TB",
                         "Ophthalmology / Diabetic Retinopathy",
+                        "Breast Oncology / Mammography",
                         "Histopathology / Digital Pathology",
                         "General Medicine / Multi-Specialty",
-                        "Biostatistics & Data QA",
+                        "Biostatistics & Data Quality",
                     ],
                 )
 
             avail_hours = st.slider(
-                "Weekly Availability (Hours / Week)",
-                min_value=5,
-                max_value=40,
-                value=15,
+                "Estimated Availability (Hours / Week)",
+                min_value=2,
+                max_value=30,
+                value=6,
                 step=1,
             )
-            has_setup = st.checkbox(
-                "I have reliable internet connectivity and a dedicated laptop for audited QA sessions.",
-                value=True,
-            )
             notes = st.text_area(
-                "Optional Notes (Clinical Experience, Institutional Affiliation, or Audit Credentials)",
-                placeholder="e.g., 3 years radiology reporting experience in tertiary public hospital; familiar with PACS/DICOM QA.",
+                "Brief Note (Institution, Experience, or Why You Would Like to Join)",
+                placeholder="Optional — share your hospital, university, or clinical interests.",
                 height=90,
             )
 
-            # Attach current sandbox telemetry transparently
-            if sandbox_res is not None:
-                attached_score = _to_float(_pick(sandbox_res, "score_pct", "percentage", "percent"), 0.0)
-                attached_passed = bool(
-                    _pick(sandbox_res, "passed", "is_passed", default=(attached_score >= float(SANDBOX_PASS_SCORE_PCT)))
-                )
-                st.info(
-                    f"Attached Qualification Sandbox Score: **{attached_score:.1f}%** "
-                    f"({'Passed' if attached_passed else 'Not Yet Passed'})"
-                )
-            else:
-                attached_score = None
-                attached_passed = False
-                st.caption(
-                    "Qualification Sandbox Status: *Not yet completed — you may apply now and complete the sandbox above.*"
-                )
-
             submitted_app = st.form_submit_button(
-                "Submit Auditor Application",
+                "Submit Clinical Auditor Interest",
                 type="primary",
                 width="stretch",
             )
@@ -3744,42 +3167,46 @@ def render_tab_auditor_portal() -> None:
                     "role_background": role,
                     "specialty_focus": specialty_focus,
                     "hours_per_week": int(avail_hours),
-                    "device_ready": bool(has_setup),
-                    "sandbox_score_pct": 0.0 if attached_score is None else float(attached_score),
-                    "sandbox_passed": bool(attached_passed),
+                    "device_ready": True,
+                    "sandbox_score_pct": 0.0,
+                    "sandbox_passed": False,
                     "notes": notes.strip(),
                 }
                 try:
                     receipt = save_auditor_application(payload, csv_path=DEFAULT_APPLICATIONS_CSV)
                     sub_id = _pick(receipt, "application_id", "submission_id", "id", default="Recorded")
+                    gh_sync = sync_csv_row_to_github(
+                        remote_filename="auditor_applications.csv",
+                        fieldnames=APPLICATION_COLUMNS,
+                        row=receipt,
+                        commit_message=f"auditor-interest: record {sub_id}",
+                    )
+                    sync_note = (
+                        " Synced directly to MoLab Pakistan's GitHub records."
+                        if gh_sync.get("synced")
+                        else ""
+                    )
                     st.success(
-                        f"Application received! Submission reference: **{sub_id}**. "
-                        "Thank you for applying to the MATHECINE Clinical & Data Auditor Network."
+                        f"Interest submitted. Reference ID: **{sub_id}**. "
+                        f"Thank you for expressing interest in joining MATHECINE Clinical Auditing.{sync_note}"
                     )
                 except Exception as exc:
-                    st.error(f"Unable to record application right now: {exc}")
+                    st.error(f"Unable to record submission right now: {exc}")
 
-    # Strictly Aggregate Consortium Auditor Waitlist Counter (ZERO PII)
+    # Strictly Aggregate Interest Counter (ZERO PII)
     with app_right:
         with st.container(border=True):
-            st.markdown("**Consortium Auditor Waitlist (Aggregate Only)**")
-            st.caption("Public telemetry displays strictly aggregate counts—no applicant names or emails are ever shown.")
+            st.markdown("**Clinical Auditor Interest (Aggregate Only)**")
+            st.caption("Only summary counts are shown here. Names and emails are never displayed.")
 
             stats = get_aggregate_application_stats(csv_path=DEFAULT_APPLICATIONS_CSV) or {}
             total_apps = int(_pick(stats, "total_applications", "total_applicants", "count", "total", default=0))
-            passed_apps = int(
-                _pick(stats, "passed_sandbox_count", "qualified_count", "sandbox_passed_count", "passed_count", default=0)
-            )
-            avg_hrs = _to_float(
-                _pick(stats, "avg_hours_per_week", "mean_hours_per_week", "avg_availability_hours"),
-                float("nan"),
-            )
 
             st.markdown(
                 _kpi_card_html(
-                    "Total Waitlist Applicants",
+                    "Expressions of Interest",
                     f"{total_apps:,}",
-                    f"{passed_apps:,} passed qualification sandbox",
+                    "Open during the MoLab Pakistan Pilot Run",
                     accent="teal",
                     value_accent="teal",
                 ),
@@ -3787,39 +3214,18 @@ def render_tab_auditor_portal() -> None:
             )
             st.markdown("<div style='height:0.65rem;'></div>", unsafe_allow_html=True)
 
-            if not math.isnan(avg_hrs) and total_apps > 0:
-                st.markdown(
-                    _kpi_card_html(
-                        "Mean Weekly Availability",
-                        f"{avg_hrs:.1f} hrs/wk",
-                        "Aggregate pledged auditing capacity",
-                    ),
-                    unsafe_allow_html=True,
-                )
-                st.markdown("<div style='height:0.65rem;'></div>", unsafe_allow_html=True)
-
             role_breakdown = _pick(stats, "by_role", "role_counts", "roles", "role_breakdown", default={})
-            spec_breakdown = _pick(stats, "by_specialty", "specialty_counts", default={})
             if isinstance(role_breakdown, dict) and role_breakdown:
-                st.markdown("**Applicants by Role (Aggregate)**")
+                st.markdown("**Interest by Background (Aggregate)**")
                 role_df = pd.DataFrame(
                     [
-                        {"Role": str(k), "Applicants": int(_to_float(v, 0))}
+                        {"Background": str(k), "Count": int(_to_float(v, 0))}
                         for k, v in sorted(role_breakdown.items(), key=lambda x: -_to_float(x[1], 0))
                     ]
                 )
                 st.dataframe(role_df, width="stretch", hide_index=True)
-            if isinstance(spec_breakdown, dict) and spec_breakdown:
-                st.markdown("**Applicants by Specialty (Aggregate)**")
-                spec_df = pd.DataFrame(
-                    [
-                        {"Specialty": str(k), "Applicants": int(_to_float(v, 0))}
-                        for k, v in sorted(spec_breakdown.items(), key=lambda x: -_to_float(x[1], 0))
-                    ]
-                )
-                st.dataframe(spec_df, width="stretch", hide_index=True)
-            if not role_breakdown and not spec_breakdown:
-                st.info("No applications logged yet. Be the first clinical or data auditor to join the waitlist!")
+            else:
+                st.info("Open for clinicians, students, and researchers interested in clinical AI auditing.")
 
 
 # ---------------------------------------------------------------------------
@@ -3828,7 +3234,7 @@ def render_tab_auditor_portal() -> None:
 def main() -> None:
     inject_clinical_css()
 
-    # Institutional Hero Header with Official MoLab Pakistan Logo
+    # Clean Minimalist Institutional Masthead with Official MoLab Pakistan Logo
     logo_uri = _get_molab_logo_data_uri()
     logo_html = (
         f'<div class="masthead-logo-wrap">'
@@ -3844,18 +3250,18 @@ def main() -> None:
                 {logo_html}
                 <div class="masthead-body">
                     <div class="atlas-kicker">
-                        An Initiative of Mathematical Oncology Lab Pakistan (MoLab Pakistan)
+                        An Initiative of MoLab Pakistan
                     </div>
                     <h1 class="atlas-title">MATHECINE</h1>
                     <p class="atlas-subtitle">
-                        Making Medical AI Safe &amp; Fair for Hospitals in Pakistan and LMICs —
-                        Offline Hospital Auditing (<strong>Lens</strong>) + Open Consortium Registry (<strong>Atlas</strong>)
+                        Open Clinical AI Safety &amp; Validation for Hospitals in Pakistan and LMICs —
+                        Offline Hospital Tool (<strong>Lens</strong>) + Public Benchmark Portal (<strong>Atlas</strong>)
                     </p>
                     <div class="masthead-pills">
-                        <span class="masthead-pill live">🚀 PILOT RUN LIVE</span>
-                        <span class="masthead-pill volunteer">🙋 LOOKING FOR VOLUNTEERS (OPEN)</span>
-                        <span class="masthead-pill">🎓 10–20 MIN VERIFIED TRAINING</span>
-                        <span class="masthead-pill">🔒 100% ZERO-PHI ARCHITECTURE</span>
+                        <span class="masthead-pill live">Pilot Run Active</span>
+                        <span class="masthead-pill volunteer">Looking for Volunteers (Open)</span>
+                        <span class="masthead-pill">10–20 Min Verified Training</span>
+                        <span class="masthead-pill">Zero-PHI Privacy</span>
                     </div>
                 </div>
             </div>
@@ -3868,13 +3274,10 @@ def main() -> None:
         _html(
             """
             <div class="pilot-banner">
-                <strong>As of Launch — Pilot Run Active &amp; Looking for Volunteers:</strong>
-                New to MATHECINE with <strong>zero AI experience</strong>? Start on <strong>Tab 1</strong> to
-                learn how MATHECINE protects patients in 60 seconds and sign up via our always-open
-                <strong>Pilot Volunteer Form</strong>, then complete your email-verified
-                <strong>10–20 Minute Training Run</strong> in <strong>Tab 2</strong>.
-                <span style="color:#475569;">(Current leaderboard metrics use illustrative seed hospital summaries
-                ahead of live consortium audits.)</span>
+                <strong>Pilot Run Live — Volunteers Welcome:</strong>
+                New to MATHECINE with no AI background? Read the 1-minute overview below, join our open
+                <strong>Pilot Volunteer Form</strong>, and complete the email-verified
+                <strong>10–20 Minute Training</strong> in the second tab.
             </div>
             """
         ),
@@ -3895,16 +3298,16 @@ def main() -> None:
     active_sites = int(pooled_all.get("site_count", len(reports))) if pooled_all else 0
     active_cases = int(pooled_all.get("total_cases", 0)) if pooled_all else 0
 
-    st.markdown("<div style='height:0.25rem;'></div>", unsafe_allow_html=True)
+    st.markdown("<div style='height:0.2rem;'></div>", unsafe_allow_html=True)
 
-    # 5 Beginner-First Public Platform Tabs
+    # 5 Clean, Minimalist Tabs (Zero Emojis)
     tab1, tab2, tab3, tab4, tab5 = st.tabs(
         [
-            "1. Start Here — About & Pilot Volunteers",
-            "2. 10–20 Min Training Run (Email-Verified)",
-            "3. Live Pilot Benchmark Leaderboard",
-            "4. Interactive 4-Gate Data Readiness Checker",
-            "5. Clinical / Data Auditor Portal",
+            "Start Here & Volunteer",
+            "10–20 Min Training",
+            "Pilot Benchmarks",
+            "4-Gate Data Check",
+            "Clinical Auditor Interest",
         ]
     )
 
@@ -3913,28 +3316,27 @@ def main() -> None:
     with tab2:
         render_tab_training_run()
     with tab3:
-        # Live Auto-Polling Status Strip & Controls cleanly situated inside Leaderboard tab
         strip_col, btn_col, toggle_col = st.columns([3.3, 0.95, 1.05])
         with strip_col:
             st.markdown(
                 f'<div class="poll-strip">'
-                f'<span class="poll-item"><span class="poll-dot"></span><strong>Auto-Polling Active</strong></span>'
-                f'<span class="poll-item">Active Sites: <strong>{active_sites}</strong></span>'
+                f'<span class="poll-item"><span class="poll-dot"></span><strong>Auto-Sync Active</strong></span>'
+                f'<span class="poll-item">Sites: <strong>{active_sites}</strong></span>'
                 f'<span class="poll-item">Validated Cases: <strong>{active_cases:,}</strong></span>'
-                f'<span class="poll-item">Last Polled: <strong>{_esc(loaded_at_str)}</strong></span>'
-                f'<span class="poll-item">Sync Hash: <span class="poll-mono">{_esc(sig_short)}</span></span>'
+                f'<span class="poll-item">Updated: <strong>{_esc(loaded_at_str)}</strong></span>'
+                f'<span class="poll-item">Hash: <span class="poll-mono">{_esc(sig_short)}</span></span>'
                 f"</div>",
                 unsafe_allow_html=True,
             )
         with btn_col:
-            if st.button("🔄 Check for New Reports", width="stretch", key="btn_check_reports"):
+            if st.button("Check for New Reports", width="stretch", key="btn_check_reports"):
                 _cached_load_incoming_reports.clear()
                 st.rerun()
         with toggle_col:
             live_watch = st.toggle(
                 "Auto-watch (15s)",
                 value=False,
-                help="Automatically polls incoming_reports/ every 15 seconds and refreshes only if a new JSON report arrives.",
+                help="Checks incoming_reports/ every 15 seconds and refreshes if a new summary arrives.",
                 key="toggle_live_watch",
             )
         if live_watch:
@@ -3942,7 +3344,7 @@ def main() -> None:
 
         if rejected_files:
             with st.expander(
-                f"⚠️ {len(rejected_files)} incoming file(s) skipped by zero-PHI / schema validation",
+                f"{len(rejected_files)} incoming file(s) skipped by zero-PHI / schema validation",
                 expanded=False,
             ):
                 for entry in rejected_files:
@@ -3961,16 +3363,16 @@ def main() -> None:
     with tab5:
         render_tab_auditor_portal()
 
-    # Institutional Footer
+    # Minimalist Institutional Footer
     st.markdown(
         _html(
             """
             <div class="atlas-footer">
                 <span>
-                    <strong>MATHECINE (Lens + Atlas)</strong> • An Initiative of Mathematical Oncology Lab Pakistan (MoLab Pakistan)
+                    <strong>MATHECINE</strong> — An Initiative of Mathematical Oncology Lab Pakistan (MoLab Pakistan)
                 </span>
                 <span>
-                    Pilot Run Active • Volunteers Open • 10–20 Min Email-Verified Training • Zero-PHI Architecture
+                    Pilot Run Active · Volunteers Open · Zero-PHI Architecture
                 </span>
             </div>
             """
