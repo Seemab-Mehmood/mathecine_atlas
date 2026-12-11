@@ -84,20 +84,30 @@ from src.training_portal import (  # noqa: E402
 )
 
 # ---------------------------------------------------------------------------
-# Clinical Journal Design Tokens (NEJM / Lancet Digital Health Aesthetic)
+# MoLab Pakistan Logo Blue Design Tokens (Minimalist Interactive Clinical UI)
 # ---------------------------------------------------------------------------
-NAVY = "#0F2942"
-NAVY_MID = "#1B3B5C"
+MOLAB_BLUE = "#0B3B75"
+MOLAB_BLUE_DARK = "#07254E"
+MOLAB_BLUE_BRIGHT = "#1457A6"
+MOLAB_BLUE_BG = "#EFF6FF"
+MOLAB_BLUE_BORDER = "#BFDBFE"
+
+NAVY = "#0A2540"
+NAVY_MID = "#0B3B75"
 SLATE = "#475569"
 MUTED = "#64748B"
-BORDER = "#E2E8F0"
+BORDER = "#DBE4F0"
 CANVAS = "#F8FAFC"
 WHITE = "#FFFFFF"
 
-TEAL = "#0D9488"
-TEAL_DARK = "#0F766E"
-TEAL_BG = "#F0FDFA"
-TEAL_BORDER = "#99F6E4"
+TEAL = "#0B3B75"
+TEAL_DARK = "#07254E"
+TEAL_BG = "#EFF6FF"
+TEAL_BORDER = "#BFDBFE"
+
+EMERALD = "#0F766E"
+EMERALD_BG = "#F0FDFA"
+EMERALD_BORDER = "#99F6E4"
 
 CRIMSON = "#DC2626"
 CRIMSON_DARK = "#B91C1C"
@@ -380,34 +390,38 @@ def inject_clinical_css() -> None:
                 font-weight: 600;
             }}
 
-            /* Buttons (Secondary & Primary) */
+            /* Buttons (Secondary & Primary — MoLab Logo Blue) */
             button[kind="secondary"],
             button[data-testid="stBaseButton-secondary"],
             .stDownloadButton button {{
                 background-color: {WHITE} !important;
-                color: {NAVY} !important;
+                color: {MOLAB_BLUE} !important;
                 border: 1px solid #CBD5E1 !important;
+                border-radius: 8px !important;
                 font-weight: 600 !important;
+                transition: all 0.16s ease !important;
             }}
             button[kind="secondary"] p,
             button[data-testid="stBaseButton-secondary"] p,
             .stDownloadButton button p {{
-                color: {NAVY} !important;
+                color: {MOLAB_BLUE} !important;
             }}
             button[kind="secondary"]:hover,
             button[data-testid="stBaseButton-secondary"]:hover,
             .stDownloadButton button:hover {{
-                border-color: {TEAL} !important;
-                color: {TEAL_DARK} !important;
-                background-color: {TEAL_BG} !important;
+                border-color: {MOLAB_BLUE} !important;
+                color: {MOLAB_BLUE_DARK} !important;
+                background-color: {MOLAB_BLUE_BG} !important;
             }}
             button[kind="primary"],
             button[data-testid="stBaseButton-primary"],
             .stFormSubmitButton button {{
-                background-color: {TEAL} !important;
+                background: linear-gradient(135deg, {MOLAB_BLUE_DARK} 0%, {MOLAB_BLUE} 100%) !important;
                 color: {WHITE} !important;
-                border: 1px solid {TEAL_DARK} !important;
+                border: 1px solid {MOLAB_BLUE_DARK} !important;
+                border-radius: 8px !important;
                 font-weight: 600 !important;
+                transition: all 0.16s ease !important;
             }}
             button[kind="primary"] p,
             button[data-testid="stBaseButton-primary"] p,
@@ -417,19 +431,18 @@ def inject_clinical_css() -> None:
             button[kind="primary"]:hover,
             button[data-testid="stBaseButton-primary"]:hover,
             .stFormSubmitButton button:hover {{
-                background-color: {TEAL_DARK} !important;
+                background: {MOLAB_BLUE_BRIGHT} !important;
+                box-shadow: 0 3px 10px rgba(11, 59, 117, 0.24) !important;
             }}
 
-            /* Institutional Masthead (Minimalist Light-Accent Editorial) */
+            /* Institutional Masthead — MoLab Logo Blue */
             .atlas-masthead {{
-                background: {WHITE};
-                border: 1px solid {BORDER};
-                border-top: 4px solid {TEAL};
+                background: linear-gradient(135deg, {MOLAB_BLUE_DARK} 0%, {MOLAB_BLUE} 60%, {MOLAB_BLUE_BRIGHT} 100%);
                 border-radius: 14px;
-                padding: 1.4rem 1.75rem;
-                color: {NAVY} !important;
-                box-shadow: 0 2px 10px rgba(15, 41, 66, 0.05);
-                margin-bottom: 0.9rem;
+                padding: 1.45rem 1.8rem;
+                color: {WHITE} !important;
+                box-shadow: 0 8px 24px rgba(7, 37, 78, 0.18);
+                margin-bottom: 1.05rem;
                 display: flex;
                 align-items: center;
                 gap: 1.35rem;
@@ -437,19 +450,20 @@ def inject_clinical_css() -> None:
             }}
             .masthead-logo-wrap {{
                 background: {WHITE};
-                border-radius: 12px;
-                padding: 0.25rem;
-                width: 88px;
-                height: 88px;
+                border-radius: 13px;
+                padding: 0.32rem;
+                width: 86px;
+                height: 86px;
                 flex-shrink: 0;
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                border: 1px solid {BORDER};
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+                border: 2px solid rgba(191, 219, 254, 0.55);
             }}
             .masthead-logo-wrap img {{
-                width: 78px;
-                height: 78px;
+                width: 76px;
+                height: 76px;
                 object-fit: contain;
                 border-radius: 8px;
                 display: block;
@@ -462,69 +476,77 @@ def inject_clinical_css() -> None:
                 display: flex;
                 flex-wrap: wrap;
                 gap: 0.45rem;
-                margin-top: 0.7rem;
+                margin-top: 0.72rem;
             }}
             .masthead-pill {{
                 display: inline-block;
                 font-size: 0.74rem;
                 font-weight: 600;
-                letter-spacing: 0.02em;
-                padding: 0.2rem 0.65rem;
+                letter-spacing: 0.03em;
+                padding: 0.22rem 0.7rem;
                 border-radius: 999px;
-                background: {CANVAS};
-                border: 1px solid {BORDER};
-                color: {SLATE} !important;
+                background: rgba(255, 255, 255, 0.13);
+                border: 1px solid rgba(255, 255, 255, 0.28);
+                color: #F8FAFC !important;
             }}
             .masthead-pill.live {{
-                background: {TEAL_BG};
-                border-color: {TEAL_BORDER};
-                color: {TEAL_DARK} !important;
+                background: rgba(255, 255, 255, 0.22);
+                border-color: rgba(255, 255, 255, 0.5);
+                color: {WHITE} !important;
             }}
-            .masthead-pill.volunteer {{
-                background: {AMBER_BG};
-                border-color: {AMBER_BORDER};
-                color: #92400E !important;
+            .atlas-kicker {{
+                display: inline-block;
+                font-size: 0.73rem;
+                font-weight: 700;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                color: #BFDBFE !important;
+                margin-bottom: 0.25rem;
             }}
-            .pilot-banner {{
+            .atlas-title {{
+                margin: 0;
+                font-size: 2.0rem;
+                font-weight: 800;
+                letter-spacing: -0.02em;
+                color: {WHITE} !important;
+                line-height: 1.12;
+            }}
+            .atlas-subtitle {{
+                margin: 0.35rem 0 0 0;
+                font-size: 0.96rem;
+                font-weight: 400;
+                color: #E0ECFF !important;
+                line-height: 1.5;
+            }}
+            .interactive-stage {{
                 background: {WHITE};
                 border: 1px solid {BORDER};
-                border-left: 4px solid {TEAL};
+                border-left: 4px solid {MOLAB_BLUE};
+                border-radius: 12px;
+                padding: 1.3rem 1.45rem;
+                box-shadow: 0 2px 10px rgba(11, 59, 117, 0.05);
+            }}
+            .example-box {{
+                background: {MOLAB_BLUE_BG};
+                border: 1px solid {MOLAB_BLUE_BORDER};
                 border-radius: 10px;
-                padding: 0.85rem 1.15rem;
-                color: {SLATE} !important;
-                font-size: 0.91rem;
-                line-height: 1.55;
-                margin: 0.45rem 0 0.95rem 0;
-            }}
-            .pilot-banner strong {{
+                padding: 1.0rem 1.15rem;
                 color: {NAVY} !important;
+                font-size: 0.88rem;
+                line-height: 1.55;
+                height: 100%;
             }}
-            .beginner-card {{
+            .sim-card {{
                 background: {WHITE};
                 border: 1px solid {BORDER};
                 border-radius: 12px;
-                padding: 1.2rem 1.3rem;
-                height: 100%;
-            }}
-            .beginner-card.navy {{ border-color: {BORDER}; }}
-            .beginner-card.amber {{ border-color: {BORDER}; }}
-            .beginner-step-tag {{
-                display: inline-block;
-                font-size: 0.71rem;
-                font-weight: 700;
-                text-transform: uppercase;
-                letter-spacing: 0.06em;
-                color: {TEAL_DARK} !important;
-                background: {TEAL_BG};
-                border: 1px solid {TEAL_BORDER};
-                padding: 0.14rem 0.55rem;
-                border-radius: 999px;
-                margin-bottom: 0.55rem;
+                padding: 1.25rem 1.35rem;
+                box-shadow: 0 2px 8px rgba(11, 59, 117, 0.04);
             }}
             .training-status-bar {{
                 background: {WHITE};
                 border: 1px solid {BORDER};
-                border-left: 3px solid {TEAL};
+                border-left: 4px solid {MOLAB_BLUE};
                 border-radius: 10px;
                 padding: 0.75rem 1.1rem;
                 display: flex;
@@ -533,30 +555,6 @@ def inject_clinical_css() -> None:
                 align-items: center;
                 font-size: 0.86rem;
                 margin-bottom: 0.85rem;
-            }}
-            .atlas-kicker {{
-                display: inline-block;
-                font-size: 0.74rem;
-                font-weight: 700;
-                letter-spacing: 0.06em;
-                text-transform: uppercase;
-                color: {TEAL_DARK} !important;
-                margin-bottom: 0.25rem;
-            }}
-            .atlas-title {{
-                margin: 0;
-                font-size: 1.95rem;
-                font-weight: 800;
-                letter-spacing: -0.025em;
-                color: {NAVY} !important;
-                line-height: 1.15;
-            }}
-            .atlas-subtitle {{
-                margin: 0.35rem 0 0 0;
-                font-size: 0.98rem;
-                font-weight: 400;
-                color: {SLATE} !important;
-                line-height: 1.5;
             }}
 
             /* Pre-Launch Transparency Notice */
@@ -855,84 +853,66 @@ def inject_clinical_css() -> None:
                 border-bottom: none;
             }}
 
-            /* Roadmap Bar */
-            .roadmap-grid {{
-                display: grid;
-                grid-template-columns: repeat(4, 1fr);
-                gap: 0.8rem;
-                margin-top: 0.6rem;
-            }}
-            @media (max-width: 900px) {{
-                .roadmap-grid {{ grid-template-columns: 1fr; }}
-            }}
-            .roadmap-item {{
+            /* Interactive Pill Sub-Tabs — Matching MoLab Logo Blue */
+            .stTabs [data-baseweb="tab-list"] {{
                 background: {WHITE};
                 border: 1px solid {BORDER};
-                border-radius: 10px;
-                padding: 0.9rem 1rem;
-                color: {NAVY};
+                border-radius: 12px;
+                padding: 0.35rem;
+                gap: 0.35rem;
+                box-shadow: 0 2px 8px rgba(11, 59, 117, 0.06);
+                margin-bottom: 1.1rem;
+                border-bottom: 1px solid {BORDER} !important;
             }}
-            .roadmap-item.launch {{
-                background: linear-gradient(135deg, {NAVY} 0%, #115E59 100%);
-                color: {WHITE} !important;
-                border-color: {TEAL};
+            .stTabs [data-baseweb="tab-highlight"] {{
+                background-color: transparent !important;
+                height: 0px !important;
             }}
-            .roadmap-date {{
-                font-size: 0.76rem;
-                font-weight: 800;
-                text-transform: uppercase;
-                letter-spacing: 0.05em;
-                color: {TEAL_DARK} !important;
-                margin-bottom: 0.25rem;
+            .stTabs [data-baseweb="tab-border"] {{
+                background-color: transparent !important;
+                height: 0px !important;
             }}
-            .roadmap-item.launch .roadmap-date {{
-                color: #99F6E4 !important;
-            }}
-            .roadmap-title {{
-                font-size: 0.94rem;
-                font-weight: 700;
-                color: {NAVY} !important;
-                margin-bottom: 0.2rem;
-            }}
-            .roadmap-item.launch .roadmap-title {{
-                color: {WHITE} !important;
-            }}
-            .roadmap-desc {{
-                font-size: 0.81rem;
-                color: {SLATE} !important;
-                line-height: 1.4;
-            }}
-            .roadmap-item.launch .roadmap-desc {{
-                color: #E2E8F0 !important;
-            }}
-
-            /* Tabs Polish */
-            .stTabs [data-baseweb="tab-list"] {{
-                gap: 0.5rem;
-                border-bottom: 2px solid {BORDER};
-                padding-bottom: 0.1rem;
+            .stTabs [data-baseweb="tab"] {{
+                padding: 0.62rem 1.15rem !important;
+                border-radius: 8px !important;
+                border: 1px solid transparent !important;
+                background: transparent !important;
+                transition: all 0.16s ease !important;
+                flex: 1 1 auto;
+                justify-content: center;
             }}
             .stTabs [data-baseweb="tab"],
             .stTabs [data-baseweb="tab"] p,
             .stTabs [data-baseweb="tab"] span {{
-                font-weight: 600;
-                font-size: 0.95rem;
-                color: {SLATE} !important;
+                font-weight: 700 !important;
+                font-size: 0.88rem !important;
+                letter-spacing: 0.03em !important;
+                color: {MOLAB_BLUE} !important;
                 opacity: 1 !important;
             }}
-            .stTabs [data-baseweb="tab"] {{
-                padding: 0.65rem 1.15rem;
-                border-radius: 8px 8px 0 0;
+            .stTabs [data-baseweb="tab"]:hover {{
+                background: {MOLAB_BLUE_BG} !important;
+                border-color: {MOLAB_BLUE_BORDER} !important;
+                transform: translateY(-1px);
+            }}
+            .stTabs [aria-selected="true"] {{
+                background: linear-gradient(135deg, {MOLAB_BLUE_DARK} 0%, {MOLAB_BLUE} 100%) !important;
+                border: 1px solid {MOLAB_BLUE_DARK} !important;
+                box-shadow: 0 3px 10px rgba(11, 59, 117, 0.25) !important;
             }}
             .stTabs [aria-selected="true"],
             .stTabs [aria-selected="true"] p,
             .stTabs [aria-selected="true"] span {{
-                color: {NAVY} !important;
+                color: {WHITE} !important;
             }}
-            .stTabs [aria-selected="true"] {{
-                background: {WHITE};
-                border: 1px solid {BORDER};
-                border-bottom: 3px solid {TEAL} !important;
+            .stTabs [aria-selected="true"]:hover {{
+                background: {MOLAB_BLUE_BRIGHT} !important;
+                transform: none;
+            }}
+
+            /* Interactive Horizontal Radio Pills (Step Selector) */
+            div[role="radiogroup"] {{
+                gap: 0.45rem !important;
             }}
 
             /* Footer */
@@ -1487,70 +1467,229 @@ def build_missingness_chart(missingness_by_column: dict[str, Any]) -> go.Figure:
 
 
 # ---------------------------------------------------------------------------
-# Zero-Experience Welcome, Pilot Run Status & Always-Open Volunteer Form
+# Interactive Walkthrough & 5-Second Dataset-Shift Explorer (Tab 1)
 # ---------------------------------------------------------------------------
-def render_beginner_welcome_and_volunteer_hub() -> None:
-    """Plain-English introduction to MATHECINE + always-open Pilot Run Volunteer form."""
+def _interactive_selector(label: str, options: list[str], key: str) -> str:
+    """Render a clean MoLab Blue interactive segmented pill bar (with radio fallback)."""
+    if hasattr(st, "segmented_control"):
+        val = st.segmented_control(
+            label,
+            options=options,
+            default=options[0],
+            selection_mode="single",
+            label_visibility="collapsed",
+            key=key,
+        )
+        return str(val) if val in options else options[0]
+    return str(
+        st.radio(
+            label,
+            options=options,
+            index=0,
+            horizontal=True,
+            label_visibility="collapsed",
+            key=key,
+        )
+    )
+
+
+def render_interactive_how_it_works() -> None:
+    """Zero-clutter interactive 4-step walkthrough + live local-shift simulator."""
     st.markdown(
-        '<div class="section-heading">New to MATHECINE? Start Here (Zero Experience Needed)</div>'
+        '<div class="section-heading" style="margin-top:0.35rem;">How MATHECINE Works</div>'
         '<div class="section-caption">'
-        "Everything you need to understand MATHECINE in 60 seconds—no coding, statistics, or AI background required."
+        "Click through the 4 stages below to see how MATHECINE tests medical AI safely behind a hospital firewall."
         "</div>",
         unsafe_allow_html=True,
     )
 
-    c1, c2, c3 = st.columns(3)
-    with c1:
+    step_keys = [
+        "1. Offline Hospital Run",
+        "2. Privacy Shield",
+        "3. AI Nutrition Label",
+        "4. Open Benchmarks",
+    ]
+    step_content = {
+        "1. Offline Hospital Run": {
+            "tag": "STAGE 01 — MATHECINE LENS (OFFLINE)",
+            "title": "Runs 100% offline on the hospital computer",
+            "body": (
+                "A hospital loads its local CSV or imaging batch into <strong>MATHECINE Lens</strong>. "
+                "Zero internet connection is required—patient records never leave the hospital premises."
+            ),
+            "example_title": "What stays inside the hospital",
+            "example_body": (
+                "• Raw patient CSVs &amp; imaging folders stay on local hospital storage.<br>"
+                "• Works on standard clinic laptops (no cloud upload, no GPU needed).<br>"
+                "• Supports Chest X-Ray TB/Pneumonia and Diabetic Retinopathy screening."
+            ),
+        },
+        "2. Privacy Shield": {
+            "tag": "STAGE 02 — 4-GATE READINESS & ZERO-PHI",
+            "title": "Automatically removes patient identifiers before analysis",
+            "body": (
+                "Gate 1 scans both column headers and cell patterns to strip Pakistani CNICs, names, "
+                "phone numbers, and hospital MRNs. Gates 2–4 verify schema integrity, isolate corrupted "
+                "rows, and score cohort readiness from 0–100%."
+            ),
+            "example_title": "Live privacy gate example",
+            "example_body": (
+                "<strong>Automatically Stripped:</strong> <code>patient_name</code>, <code>cnic</code>, "
+                "<code>phone_number</code>, <code>hospital_mrn</code><br>"
+                "<strong>Retained for Audit:</strong> <code>age</code>, <code>sex</code>, "
+                "<code>clinical_setting</code>, <code>device_model</code><br>"
+                "<strong>Residual Patient IDs:</strong> <code>0</code>"
+            ),
+        },
+        "3. AI Nutrition Label": {
+            "tag": "STAGE 03 — LOCAL SAFETY SCORECARD",
+            "title": "Prints a 1-page Green / Yellow / Red regulatory scorecard",
+            "body": (
+                "MATHECINE Lens compares local hospital accuracy against Western vendor claims across "
+                "urban/rural clinics and scanner tiers, then recommends localized Platt or Isotonic "
+                "recalibration thresholds to restore safe sensitivity."
+            ),
+            "example_title": "Two clean outputs generated",
+            "example_body": (
+                "• <strong>Clinical_AI_Nutrition_Label.pdf</strong> — 1-page visual safety report for hospital leadership.<br>"
+                "• <strong>Consortium_Summary.json</strong> — Strictly aggregate <code>&lt;5 KB</code> file with zero patient rows."
+            ),
+        },
+        "4. Open Benchmarks": {
+            "tag": "STAGE 04 — MATHECINE ATLAS (THIS PORTAL)",
+            "title": "Pools anonymous hospital summaries into live benchmarks",
+            "body": (
+                "Only the tiny <code>&lt;5 KB</code> anonymous summary enters <strong>MATHECINE Atlas</strong>. "
+                "Explore pooled multi-center results in <strong>BENCHMARKS</strong>, test CSV readiness in "
+                "<strong>DATA CHECK</strong>, or complete the 10–20 minute walkthrough in <strong>TRAINING</strong>."
+            ),
+            "example_title": "What leaves the hospital",
+            "example_body": (
+                "• <strong>Shared:</strong> Aggregate Sensitivity, Specificity, AUROC, ECE &amp; subgroup counts (<code>&lt;5 KB</code>).<br>"
+                "• <strong>Never Shared:</strong> Names, CNICs, phone numbers, MRNs, images, or individual patient rows."
+            ),
+        },
+    }
+
+    selected_step = _interactive_selector("Choose a stage", step_keys, key="how_step_selector")
+    info = step_content[selected_step]
+
+    s_left, s_right = st.columns([1.3, 1.0])
+    with s_left:
         st.markdown(
             _html(
-                """
-                <div class="beginner-card">
-                    <span class="beginner-step-tag">1. Why We Built MATHECINE</span>
-                    <h4 style="margin:0.2rem 0 0.45rem 0; color:#0F2942;">Medical AI Must Be Tested Locally</h4>
-                    <p style="margin:0; font-size:0.89rem; color:#475569; line-height:1.5;">
-                        Most medical AI tools (for Chest X-Ray TB, Diabetic Retinopathy, or Cancer screening)
-                        are built in Europe or the US. When used on Pakistani hospital scanners and rural clinics,
-                        accuracy often drops silently by <strong>10–18%</strong>. MATHECINE catches that drop
-                        <em>before</em> patients are harmed.
+                f"""
+                <div class="interactive-stage">
+                    <div class="step-num">{_esc(info['tag'])}</div>
+                    <h4 style="margin:0.2rem 0 0.45rem 0; color:{NAVY}; font-size:1.12rem;">
+                        {_esc(info['title'])}
+                    </h4>
+                    <p style="margin:0; color:{SLATE}; font-size:0.93rem; line-height:1.6;">
+                        {info['body']}
                     </p>
                 </div>
                 """
             ),
             unsafe_allow_html=True,
         )
-    with c2:
+    with s_right:
         st.markdown(
             _html(
-                """
-                <div class="beginner-card navy">
-                    <span class="beginner-step-tag">2. Two Simple Tools</span>
-                    <h4 style="margin:0.2rem 0 0.45rem 0; color:#0F2942;">Offline Lens + Public Atlas</h4>
-                    <p style="margin:0; font-size:0.89rem; color:#475569; line-height:1.5;">
-                        <strong>MATHECINE Lens</strong> runs <strong>100% offline</strong> inside a partner hospital—removing
-                        all names/CNICs and printing a 1-page Green/Yellow/Red <em>Clinical AI Nutrition Label</em>.<br>
-                        <strong>MATHECINE Atlas</strong> (this website) combines only tiny (<code>&lt;5 KB</code>)
-                        anonymous summaries into a national safety dashboard.
-                    </p>
+                f"""
+                <div class="example-box">
+                    <div style="font-weight:700; color:{MOLAB_BLUE}; font-size:0.82rem;
+                                text-transform:uppercase; letter-spacing:0.05em; margin-bottom:0.45rem;">
+                        {_esc(info['example_title'])}
+                    </div>
+                    <div>{info['example_body']}</div>
                 </div>
                 """
             ),
             unsafe_allow_html=True,
         )
-    with c3:
+
+    st.markdown("<div style='height:0.65rem;'></div>", unsafe_allow_html=True)
+
+    # Interactive 5-Second Dataset-Shift Explorer
+    st.markdown(
+        '<div class="section-heading">Interactive Preview: Why Local Testing Matters</div>'
+        '<div class="section-caption">'
+        "Select a hospital setting and scanner tier below to see how an AI claiming 92% sensitivity abroad "
+        "behaves locally—and how MATHECINE fixes it."
+        "</div>",
+        unsafe_allow_html=True,
+    )
+
+    sim_left, sim_right = st.columns([1.05, 1.35])
+    with sim_left:
+        with st.container(border=True):
+            sim_setting = _interactive_selector(
+                "Hospital Setting",
+                ["Urban Tertiary Hospital", "Rural District Clinic"],
+                key="sim_setting_pick",
+            )
+            st.caption("Imaging Hardware Tier")
+            sim_tier = _interactive_selector(
+                "Scanner Tier",
+                ["Tier 1 — High-End Digital", "Tier 2 — Portable Unit", "Tier 3 — Legacy / Low-Cost"],
+                key="sim_tier_pick",
+            )
+
+    # Deterministic illustrative clinical shift model (Western claim = 92.0%)
+    global_claim = 92.0
+    setting_drop = 0.0 if "Urban" in sim_setting else 6.5
+    tier_drop = 1.5 if "Tier 1" in sim_tier else (7.5 if "Tier 2" in sim_tier else 13.5)
+    local_sens = max(62.0, round(global_claim - setting_drop - tier_drop, 1))
+    delta_pp = round(local_sens - global_claim, 1)
+
+    if abs(delta_pp) <= 4.0:
+        verdict_cls = "verdict-pass"
+        verdict_title = "GREEN — Validated Ready for Local Use"
+        verdict_color = EMERALD
+        local_thresh = "0.48"
+        recal_note = "Performance closely matches global claims; routine quarterly drift monitoring recommended."
+    elif abs(delta_pp) <= 10.5:
+        verdict_cls = "verdict-warn"
+        verdict_title = "YELLOW — Caution: Local Recalibration Recommended"
+        verdict_color = "#B45309"
+        local_thresh = "0.37"
+        recal_note = f"Apply Platt scaling and tune local threshold (0.50 -> {local_thresh}) to restore ~90% screening recall."
+    else:
+        verdict_cls = "verdict-fail"
+        verdict_title = "RED — Do Not Deploy Uncalibrated"
+        verdict_color = CRIMSON_DARK
+        local_thresh = "0.26"
+        recal_note = f"Severe rural/hardware shift detected. Recalibrate locally (0.50 -> {local_thresh}) before clinical screening."
+
+    with sim_right:
+        m1, m2, m3 = st.columns(3)
+        with m1:
+            st.markdown(
+                _kpi_card_html("Vendor Claim", f"{global_claim:.1f}%", "Published Western study"),
+                unsafe_allow_html=True,
+            )
+        with m2:
+            st.markdown(
+                _kpi_card_html(
+                    "Local Reality",
+                    f"{local_sens:.1f}%",
+                    f"Shift: {delta_pp:+.1f} pp",
+                    accent="crimson" if abs(delta_pp) > 10.5 else ("amber" if abs(delta_pp) > 4.0 else "teal"),
+                    value_accent="crimson" if abs(delta_pp) > 10.5 else ("amber" if abs(delta_pp) > 4.0 else "teal"),
+                ),
+                unsafe_allow_html=True,
+            )
+        with m3:
+            st.markdown(
+                _kpi_card_html("MATHECINE Fix", f"t = {local_thresh}", "Localized threshold"),
+                unsafe_allow_html=True,
+            )
+        st.markdown("<div style='height:0.45rem;'></div>", unsafe_allow_html=True)
         st.markdown(
-            _html(
-                """
-                <div class="beginner-card amber">
-                    <span class="beginner-step-tag">3. Get Started</span>
-                    <h4 style="margin:0.2rem 0 0.45rem 0; color:#0F2942;">10–20 Min Training &amp; Interest</h4>
-                    <p style="margin:0; font-size:0.89rem; color:#475569; line-height:1.5;">
-                        No AI or coding background needed. Open the <strong>10–20 Min Training</strong> tab
-                        to complete a quick email-verified walkthrough, or submit your interest in the
-                        <strong>Clinical Auditor Interest</strong> tab.
-                    </p>
-                </div>
-                """
-            ),
+            f'<div class="{verdict_cls}" style="margin-bottom:0;">'
+            f'<strong style="color:{verdict_color};">{_esc(verdict_title)}</strong><br>'
+            f'<span style="font-size:0.87rem;">{_esc(recal_note)}</span>'
+            f"</div>",
             unsafe_allow_html=True,
         )
 
@@ -1879,7 +2018,7 @@ def render_tab_training_run() -> None:
             )
             st.info(
                 "Your training verification code is saved. If you would also like to review clinical AI audits, "
-                "you can submit your interest in the Clinical Auditor Interest tab."
+                "open the Get Us Involved tab to submit your interest."
             )
         elif not progress["ready_to_submit"]:
             with st.container(border=True):
@@ -1984,16 +2123,15 @@ def render_tab_training_run() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Tab 1: Overview & How MATHECINE Works
+# Tab 1: How does it work
 # ---------------------------------------------------------------------------
 def render_tab_overview(reports: list[Any], pooled_all: dict[str, Any] | None) -> None:
-    render_beginner_welcome_and_volunteer_hub()
+    render_interactive_how_it_works()
 
     st.markdown(
-        '<div class="section-heading">Consortium Pilot Telemetry Snapshot</div>'
+        '<div class="section-heading">Live Pilot Snapshot</div>'
         '<div class="section-caption">'
-        "Live DerSimonian–Laird random-effects synthesis across all validated zero-PHI site "
-        "summaries currently synced into MATHECINE Atlas."
+        "Aggregate zero-PHI metrics currently pooled across seed partner sites (explore interactive plots in BENCHMARKS)."
         "</div>",
         unsafe_allow_html=True,
     )
@@ -2078,49 +2216,6 @@ def render_tab_overview(reports: list[Any], pooled_all: dict[str, Any] | None) -
                     accent=het_accent,
                     value_accent=het_accent,
                 ),
-                unsafe_allow_html=True,
-            )
-
-    # 4-Step Federated Workflow Guide
-    st.markdown(
-        '<div class="section-heading">How MATHECINE Works (4 Simple Steps)</div>'
-        '<div class="section-caption">'
-        "Patient records stay permanently inside each participating hospital while anonymous safety benchmarks update openly."
-        "</div>",
-        unsafe_allow_html=True,
-    )
-
-    steps = [
-        (
-            "STEP 01",
-            "Offline Hospital Check",
-            "MATHECINE Lens runs 100% offline inside the hospital against local clinical exports—no cloud upload required.",
-        ),
-        (
-            "STEP 02",
-            "4-Gate Privacy & Quality Shield",
-            "Automated checks strip patient names, CNICs, and MRNs (Gate 1), verify columns (Gate 2), isolate bad rows (Gate 3), and check subgroup balance (Gate 4).",
-        ),
-        (
-            "STEP 03",
-            "Anonymous Summary Export",
-            "Hospital teams receive a 1-page Clinical AI Nutrition Label PDF locally and share only a tiny (<5 KB) zero-PHI summary file.",
-        ),
-        (
-            "STEP 04",
-            "Open Pilot Benchmarks",
-            "MATHECINE Atlas pools those anonymous summaries across partner hospitals to highlight dataset shift and guide safe local deployment.",
-        ),
-    ]
-    step_cols = st.columns(4)
-    for col, (num, title, body) in zip(step_cols, steps):
-        with col:
-            st.markdown(
-                f'<div class="step-card">'
-                f'<div class="step-num">{_esc(num)}</div>'
-                f'<div class="step-title">{_esc(title)}</div>'
-                f'<div class="step-body">{_esc(body)}</div>'
-                f"</div>",
                 unsafe_allow_html=True,
             )
 
@@ -2880,14 +2975,13 @@ def render_tab_readiness() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Tab 5: Submit Interest to Join MATHECINE Clinical Auditor (Minimalist)
+# Tab 5: Get Us Involved — Submit Interest to Join MATHECINE Clinical Auditor
 # ---------------------------------------------------------------------------
 def render_tab_auditor_portal() -> None:
     st.markdown(
-        '<div class="section-heading">Submit Interest to Join MATHECINE Clinical Auditor</div>'
+        '<div class="section-heading">Get Us Involved — MATHECINE Clinical Auditor Interest</div>'
         '<div class="section-caption">'
-        "Interested in reviewing clinical AI audits with MoLab Pakistan? Submit your interest below. "
-        "Our team reviews submissions during the Pilot Run and reaches out with onboarding details. "
+        "Interested in joining MATHECINE as a Clinical Auditor with MoLab Pakistan? Submit your interest below. "
         "Personal details are never shown publicly."
         "</div>",
         unsafe_allow_html=True,
@@ -3050,7 +3144,7 @@ def render_tab_auditor_portal() -> None:
 def main() -> None:
     inject_clinical_css()
 
-    # Clean Minimalist Institutional Masthead with Official MoLab Pakistan Logo
+    # MoLab Logo Blue Institutional Masthead
     logo_uri = _get_molab_logo_data_uri()
     logo_html = (
         f'<div class="masthead-logo-wrap">'
@@ -3075,24 +3169,10 @@ def main() -> None:
                     </p>
                     <div class="masthead-pills">
                         <span class="masthead-pill live">Pilot Run Active</span>
-                        <span class="masthead-pill">10–20 Min Verified Training</span>
+                        <span class="masthead-pill">10–20 Min Training</span>
                         <span class="masthead-pill">Zero-PHI Privacy</span>
                     </div>
                 </div>
-            </div>
-            """
-        ),
-        unsafe_allow_html=True,
-    )
-
-    st.markdown(
-        _html(
-            """
-            <div class="pilot-banner">
-                <strong>Welcome to MATHECINE:</strong>
-                New here with no AI background? Read the short overview below, take the email-verified
-                <strong>10–20 Min Training</strong>, or share your details in
-                <strong>Clinical Auditor Interest</strong>.
             </div>
             """
         ),
@@ -3113,16 +3193,14 @@ def main() -> None:
     active_sites = int(pooled_all.get("site_count", len(reports))) if pooled_all else 0
     active_cases = int(pooled_all.get("total_cases", 0)) if pooled_all else 0
 
-    st.markdown("<div style='height:0.2rem;'></div>", unsafe_allow_html=True)
-
-    # 5 Clean, Minimalist Tabs (Zero Emojis)
+    # 5 Clean, Interactive MoLab-Blue Tabs (Zero Clutter, Zero Emojis)
     tab1, tab2, tab3, tab4, tab5 = st.tabs(
         [
-            "Start Here",
-            "10–20 Min Training",
-            "Pilot Benchmarks",
-            "4-Gate Data Check",
-            "Clinical Auditor Interest",
+            "How does it work",
+            "TRAINING",
+            "BENCHMARKS",
+            "DATA CHECK",
+            "Get Us Involved",
         ]
     )
 
