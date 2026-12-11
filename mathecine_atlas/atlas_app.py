@@ -1541,202 +1541,18 @@ def render_beginner_welcome_and_volunteer_hub() -> None:
             _html(
                 """
                 <div class="beginner-card amber">
-                    <span class="beginner-step-tag">3. Pilot Run Open Now</span>
-                    <h4 style="margin:0.2rem 0 0.45rem 0; color:#0F2942;">Join as a Pilot Volunteer</h4>
+                    <span class="beginner-step-tag">3. Get Started</span>
+                    <h4 style="margin:0.2rem 0 0.45rem 0; color:#0F2942;">10–20 Min Training &amp; Interest</h4>
                     <p style="margin:0; font-size:0.89rem; color:#475569; line-height:1.5;">
-                        We are launching our <strong>MoLab Pakistan Pilot Run</strong> and welcoming volunteers—medical
-                        students, doctors, nurses, engineers, and beginners. Register in the open volunteer form below,
-                        then complete the <strong>10–20 min verified training</strong> in <strong>Tab 2</strong>!
+                        No AI or coding background needed. Open the <strong>10–20 Min Training</strong> tab
+                        to complete a quick email-verified walkthrough, or submit your interest in the
+                        <strong>Clinical Auditor Interest</strong> tab.
                     </p>
                 </div>
                 """
             ),
             unsafe_allow_html=True,
         )
-
-    st.markdown("<div style='height:0.6rem;'></div>", unsafe_allow_html=True)
-
-    # Always-Open Pilot Run & Volunteer Sign-Up Form
-    gh_status = get_github_sync_status()
-    sync_pill = (
-        f"GitHub Sync Active ({_esc(gh_status['repo'])})"
-        if gh_status["configured"]
-        else "Saving Locally • GitHub Auto-Sync Ready"
-    )
-    st.markdown(
-        '<div class="section-heading">Pilot Run Launch — Looking for Volunteers (Open Form)</div>'
-        f'<div class="section-caption">'
-        "This volunteer form <strong>remains open continuously</strong> throughout the MoLab Pakistan Pilot Run. "
-        "No prior AI experience is required—we provide free 10–20 minute guided onboarding in Tab 2. "
-        f"<span class='badge badge-teal'>{sync_pill}</span>"
-        "</div>",
-        unsafe_allow_html=True,
-    )
-
-    vol_left, vol_right = st.columns([1.45, 0.9])
-    active_trn = st.session_state.get("training_session") or {}
-    active_receipt = (active_trn.get("submission_receipt") or {}).get("record") or {}
-    default_ver_code = str(active_receipt.get("verification_code", "") or "")
-    default_email = str(active_trn.get("email", "") or "")
-    default_name = str(active_trn.get("full_name", "") or "")
-
-    with vol_left:
-        with st.form("open_pilot_volunteer_form", clear_on_submit=False):
-            vc1, vc2 = st.columns(2)
-            with vc1:
-                v_name = st.text_input(
-                    "Full Name *",
-                    value=default_name,
-                    placeholder="e.g., Ayesha Khan / Dr. Bilal Ahmed",
-                    key="vol_full_name",
-                )
-            with vc2:
-                v_email = st.text_input(
-                    "Email Address *",
-                    value=default_email,
-                    placeholder="you@university.edu.pk",
-                    key="vol_email",
-                )
-
-            vc3, vc4 = st.columns(2)
-            with vc3:
-                v_city = st.text_input("City *", placeholder="Lahore / Islamabad / Karachi / Multan", key="vol_city")
-            with vc4:
-                v_country = st.text_input("Country *", value="Pakistan", key="vol_country")
-
-            vc5, vc6 = st.columns(2)
-            with vc5:
-                v_org = st.text_input(
-                    "University, Hospital, or Organization",
-                    placeholder="e.g., KEMU / NUST / District Hospital / Independent",
-                    key="vol_org",
-                )
-            with vc6:
-                v_exp = st.selectbox(
-                    "Current Experience Level *",
-                    options=VOLUNTEER_EXPERIENCE_LEVELS,
-                    index=0,
-                    key="vol_exp_level",
-                )
-
-            vc7, vc8 = st.columns([1.3, 0.7])
-            with vc7:
-                v_track = st.selectbox(
-                    "How Would You Like to Volunteer During the Pilot Run? *",
-                    options=VOLUNTEER_TRACKS,
-                    index=0,
-                    key="vol_track",
-                )
-            with vc8:
-                v_hours = st.slider(
-                    "Hours / Week",
-                    min_value=2,
-                    max_value=30,
-                    value=5,
-                    step=1,
-                    key="vol_hours",
-                )
-
-            v_ver_code = st.text_input(
-                "Training Verification Code (Optional — auto-filled if you completed Tab 2)",
-                value=default_ver_code,
-                placeholder="MLAB-XXXXXXXXXXXX (leave blank if you have not taken the 10–20 min training yet)",
-                key="vol_ver_code",
-            )
-            v_notes = st.text_area(
-                "Short Note (Why you'd like to join the MATHECINE Pilot Run)",
-                placeholder="No technical background required—tell us your interests or hospital/campus affiliation.",
-                height=80,
-                key="vol_notes",
-            )
-
-            submit_vol = st.form_submit_button(
-                "Join the Pilot Run as a Volunteer (Form Always Open)",
-                type="primary",
-                width="stretch",
-            )
-
-        if submit_vol:
-            try:
-                res = save_volunteer_submission(
-                    {
-                        "full_name": v_name,
-                        "email": v_email,
-                        "city": v_city,
-                        "country": v_country,
-                        "organization_or_university": v_org,
-                        "experience_level": v_exp,
-                        "volunteer_track": v_track,
-                        "hours_per_week": v_hours,
-                        "training_completed_flag": bool(v_ver_code.strip()),
-                        "training_verification_code": v_ver_code,
-                        "motivation_notes": v_notes,
-                    },
-                    csv_path=DEFAULT_VOLUNTEERS_CSV,
-                    sync_github=True,
-                )
-                rec = res["record"]
-                gh_info = res["github_sync"]
-                sync_note = (
-                    "Synced directly to MoLab Pakistan's GitHub repository."
-                    if gh_info.get("synced")
-                    else "Saved to local volunteer registry (`data/volunteer_submissions.csv`)."
-                )
-                st.success(
-                    f"Welcome to the MATHECINE Pilot Run! Your Volunteer ID is **{rec['volunteer_id']}**. "
-                    f"{sync_note} Next step: open **Tab 2 (10–20 Min Training Run)** to complete your "
-                    "email-verified training!"
-                )
-            except Exception as exc:
-                st.error(str(exc))
-
-    with vol_right:
-        with st.container(border=True):
-            st.markdown("**Pilot Run Volunteer Community (Aggregate Only)**")
-            st.caption("Open continuously from MoLab Pakistan. Zero personal names or emails are ever displayed publicly.")
-            vstats = get_aggregate_volunteer_stats(csv_path=DEFAULT_VOLUNTEERS_CSV)
-            tstats = get_aggregate_training_stats(csv_path=DEFAULT_TRAINING_CSV)
-
-            st.markdown(
-                _kpi_card_html(
-                    "Pilot Volunteers Registered",
-                    f"{vstats['total_volunteers']:,}",
-                    f"{vstats['trained_volunteers']:,} with verified training code attached",
-                    accent="teal",
-                    value_accent="teal",
-                ),
-                unsafe_allow_html=True,
-            )
-            st.markdown("<div style='height:0.55rem;'></div>", unsafe_allow_html=True)
-            st.markdown(
-                _kpi_card_html(
-                    "Verified Training Completions",
-                    f"{tstats['total_completed']:,}",
-                    (
-                        f"Avg score: {tstats['avg_score_pct']:.1f}% • Avg pace: {tstats['avg_duration_min']:.1f} min"
-                        if tstats["total_completed"] > 0
-                        else "Complete the 10–20 min guided run in Tab 2"
-                    ),
-                    accent="",
-                ),
-                unsafe_allow_html=True,
-            )
-            st.markdown("<div style='height:0.55rem;'></div>", unsafe_allow_html=True)
-
-            if vstats["by_track"]:
-                st.markdown("**Volunteers by Track (Aggregate)**")
-                trk_df = pd.DataFrame(
-                    [
-                        {"Track": k, "Count": v}
-                        for k, v in sorted(vstats["by_track"].items(), key=lambda x: -x[1])
-                    ]
-                )
-                st.dataframe(trk_df, width="stretch", hide_index=True)
-            else:
-                st.info(
-                    "Next step: After signing up, open the 10–20 Min Training tab "
-                    "to enter your email and complete your verified onboarding."
-                )
 
     st.divider()
 
@@ -2062,8 +1878,8 @@ def render_tab_training_run() -> None:
                 width="stretch",
             )
             st.info(
-                "Your verification code has been automatically linked. You can also return to Start Here "
-                "if you have not yet filled out the Open Pilot Volunteer Form."
+                "Your training verification code is saved. If you would also like to review clinical AI audits, "
+                "you can submit your interest in the Clinical Auditor Interest tab."
             )
         elif not progress["ready_to_submit"]:
             with st.container(border=True):
@@ -3259,7 +3075,6 @@ def main() -> None:
                     </p>
                     <div class="masthead-pills">
                         <span class="masthead-pill live">Pilot Run Active</span>
-                        <span class="masthead-pill volunteer">Looking for Volunteers (Open)</span>
                         <span class="masthead-pill">10–20 Min Verified Training</span>
                         <span class="masthead-pill">Zero-PHI Privacy</span>
                     </div>
@@ -3274,10 +3089,10 @@ def main() -> None:
         _html(
             """
             <div class="pilot-banner">
-                <strong>Pilot Run Live — Volunteers Welcome:</strong>
-                New to MATHECINE with no AI background? Read the 1-minute overview below, join our open
-                <strong>Pilot Volunteer Form</strong>, and complete the email-verified
-                <strong>10–20 Minute Training</strong> in the second tab.
+                <strong>Welcome to MATHECINE:</strong>
+                New here with no AI background? Read the short overview below, take the email-verified
+                <strong>10–20 Min Training</strong>, or share your details in
+                <strong>Clinical Auditor Interest</strong>.
             </div>
             """
         ),
@@ -3303,7 +3118,7 @@ def main() -> None:
     # 5 Clean, Minimalist Tabs (Zero Emojis)
     tab1, tab2, tab3, tab4, tab5 = st.tabs(
         [
-            "Start Here & Volunteer",
+            "Start Here",
             "10–20 Min Training",
             "Pilot Benchmarks",
             "4-Gate Data Check",
@@ -3372,7 +3187,7 @@ def main() -> None:
                     <strong>MATHECINE</strong> — An Initiative of Mathematical Oncology Lab Pakistan (MoLab Pakistan)
                 </span>
                 <span>
-                    Pilot Run Active · Volunteers Open · Zero-PHI Architecture
+                    Pilot Run Active · Zero-PHI Architecture
                 </span>
             </div>
             """
