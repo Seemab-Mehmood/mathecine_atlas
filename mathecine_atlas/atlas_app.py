@@ -298,9 +298,18 @@ def inject_clinical_css() -> None:
                 background-color: {CANVAS} !important;
             }}
             .block-container {{
-                padding-top: 1.5rem;
-                padding-bottom: 3.2rem;
-                max-width: 1120px;
+                padding-top: 1.05rem !important;
+                padding-bottom: 2.5rem !important;
+                padding-left: 2.2rem !important;
+                padding-right: 2.2rem !important;
+                max-width: 100% !important;
+                width: 100% !important;
+            }}
+            @media (max-width: 768px) {{
+                .block-container {{
+                    padding-left: 0.9rem !important;
+                    padding-right: 0.9rem !important;
+                }}
             }}
 
             /* Bullet-proof high-contrast text overrides (prevents transparent fonts in dark mode) */
@@ -1493,98 +1502,198 @@ def _interactive_selector(label: str, options: list[str], key: str) -> str:
     )
 
 
+def _build_institutional_briefing_memo(department: str, cohort_n: int) -> str:
+    """Generate a concise 1-page institutional briefing & auditor nomination memo for senior faculty."""
+    cert_tier = (
+        "Full Multi-Center Certification Tier (High Subgroup Power)"
+        if cohort_n >= 200
+        else "LMIC Pilot Validation Tier (N >= 50 Supported)"
+    )
+    est_time = "15–20 minutes" if cohort_n <= 300 else "20–30 minutes"
+    return (
+        "# MATHECINE Institutional Participation & Clinical Auditor Nomination Brief\n"
+        "**An Initiative of Mathematical Oncology Lab Pakistan (MoLab Pakistan)**\n\n"
+        "---\n\n"
+        "## 1. Executive Summary\n"
+        "Commercial and open-source clinical AI models trained predominantly on Western cohorts frequently suffer "
+        "8–18 percentage-point drops in sensitivity and severe probability miscalibration when deployed on local "
+        "Pakistani and LMIC scanners. **MATHECINE** provides a zero-cost, **100% offline** institutional auditing "
+        "workbench (**MATHECINE Lens**) coupled with a zero-PHI consortium meta-analysis portal (**MATHECINE Atlas**).\n\n"
+        f"## 2. Department Profile Selected\n"
+        f"- **Target Clinical Department:** {department}\n"
+        f"- **Estimated Retrospective Cohort Size:** N = {cohort_n} cases\n"
+        f"- **Expected Statistical Tier:** {cert_tier}\n"
+        f"- **Estimated Offline Audit Runtime:** {est_time} on a standard departmental PC (no GPU or internet needed)\n\n"
+        "## 3. Data Sovereignty & IRB Safeguards\n"
+        "1. **100% Behind-the-Firewall Execution:** MATHECINE Lens executes completely offline inside your hospital.\n"
+        "2. **Automated Local PHI Stripping (Gate 1):** Names, 13-digit CNICs, phone numbers, and hospital MRNs are "
+        "detected and stripped locally prior to analysis.\n"
+        "3. **Strict <5 KB Aggregate Summary Only:** Zero patient rows, zero images, and zero identifiers ever exit the institution.\n"
+        "4. **Full Institutional Approval Gate:** Departmental leadership reviews the 1-page Clinical AI Nutrition Label PDF "
+        "before deciding whether to contribute the anonymous summary.\n\n"
+        "## 4. Why Nominate One Institutional Clinical Auditor\n"
+        "Each participating department is invited to nominate **one faculty member, senior resident, or clinical data lead** "
+        "to serve as the **Institutional Clinical Auditor**. The nominee completes a 10–20 minute verified orientation "
+        "(zero coding required), oversees local clinical ground-truth adjudication, reviews local recalibration thresholds, "
+        "and represents the institution in consortium governance and resulting multi-center academic publications.\n\n"
+        "## 5. Next Steps\n"
+        "1. Visit **https://mathecine.streamlit.app/** -> **Get Us Involved** to submit your institutional auditor nomination.\n"
+        "2. Have the nominated auditor complete the 10–20 minute verified walkthrough in the **TRAINING** tab.\n"
+        "3. Download **MATHECINE Lens** (https://github.com/Seemab-Mehmood/mathecine-lens) for offline departmental execution.\n"
+    )
+
+
 def render_interactive_how_it_works() -> None:
-    """Zero-clutter interactive 4-step walkthrough + live local-shift simulator."""
+    """Full-width desktop executive guide: MATHECINE Lens, Why This Study Matters, Institutional Case & Shift Explorer."""
+
+    # ------------------------------------------------------------------
+    # SECTION A: WHAT IS MATHECINE LENS & HOW DOES IT WORK?
+    # ------------------------------------------------------------------
     st.markdown(
-        '<div class="section-heading" style="margin-top:0.35rem;">How MATHECINE Works</div>'
+        '<div class="section-heading" style="margin-top:0.25rem;">What Is MATHECINE Lens &amp; How Does It Work?</div>'
         '<div class="section-caption">'
-        "Click through the 4 stages below to see how MATHECINE tests medical AI safely behind a hospital firewall."
+        "MATHECINE separates <strong>sovereign local auditing</strong> from <strong>national benchmarking</strong> "
+        "through a strict two-tool zero-PHI architecture designed for hospital governance and IRB compliance."
         "</div>",
         unsafe_allow_html=True,
     )
 
+    arch_l, arch_r = st.columns(2)
+    with arch_l:
+        st.markdown(
+            _html(
+                f"""
+                <div class="interactive-stage" style="height:100%;">
+                    <div class="step-num">MATHECINE LENS — 100% OFFLINE INSTITUTIONAL ENGINE</div>
+                    <h4 style="margin:0.2rem 0 0.45rem 0; color:{NAVY}; font-size:1.08rem;">
+                        Runs Exclusively Behind Your Hospital Firewall
+                    </h4>
+                    <p style="margin:0; color:{SLATE}; font-size:0.91rem; line-height:1.6;">
+                        <strong>MATHECINE Lens</strong> is a lightweight, open-source Python desktop application installed on a
+                        departmental computer with <strong>zero outbound network access</strong>. Clinicians load a local
+                        retrospective CSV (and optional imaging folder), run the automated 4-Gate PHI scrubber and subgroup
+                        calibration engine, and receive an immediate <strong>1-page Clinical AI Nutrition Label (PDF)</strong>
+                        plus localized Platt/Isotonic operating thresholds tailored to local scanners.
+                    </p>
+                </div>
+                """
+            ),
+            unsafe_allow_html=True,
+        )
+    with arch_r:
+        st.markdown(
+            _html(
+                f"""
+                <div class="interactive-stage" style="height:100%; border-left-color:{MOLAB_BLUE_BRIGHT};">
+                    <div class="step-num">MATHECINE ATLAS — OPEN CONSORTIUM PORTAL (THIS PLATFORM)</div>
+                    <h4 style="margin:0.2rem 0 0.45rem 0; color:{NAVY}; font-size:1.08rem;">
+                        Pools Only &lt;5 KB Zero-PHI Aggregate Summaries
+                    </h4>
+                    <p style="margin:0; color:{SLATE}; font-size:0.91rem; line-height:1.6;">
+                        Once departmental leadership approves an audit locally, only a strictly aggregate
+                        <code>Consortium_Summary.json</code> (<strong>under 5 KB, zero patient rows or identifiers</strong>)
+                        is shared with <strong>MATHECINE Atlas</strong>. Atlas synthesizes site-level findings across
+                        Pakistani and LMIC centers via DerSimonian–Laird random-effects meta-analysis to quantify real-world
+                        dataset shift and publish independent safety evidence.
+                    </p>
+                </div>
+                """
+            ),
+            unsafe_allow_html=True,
+        )
+
+    st.markdown("<div style='height:0.6rem;'></div>", unsafe_allow_html=True)
+
     step_keys = [
-        "1. Offline Hospital Run",
-        "2. Privacy Shield",
-        "3. AI Nutrition Label",
-        "4. Open Benchmarks",
+        "1. Offline Execution",
+        "2. 4-Gate Privacy Shield",
+        "3. Subgroup Recalibration",
+        "4. Two Sovereign Outputs",
     ]
     step_content = {
-        "1. Offline Hospital Run": {
-            "tag": "STAGE 01 — MATHECINE LENS (OFFLINE)",
-            "title": "Runs 100% offline on the hospital computer",
+        "1. Offline Execution": {
+            "tag": "LENS STAGE 01 — ZERO CLOUD EXPOSURE",
+            "title": "Standard hospital PC — no internet, no GPU, no cloud uploads",
             "body": (
-                "A hospital loads its local CSV or imaging batch into <strong>MATHECINE Lens</strong>. "
-                "Zero internet connection is required—patient records never leave the hospital premises."
+                "Hospital staff drag-and-drop a retrospective cohort CSV (or test the bundled 300-patient synthetic "
+                "Pakistani cohort) into <strong>MATHECINE Lens</strong>. Every calculation executes deterministically "
+                "(<code>seed=42</code>) inside the hospital network. Supports Chest X-Ray TB/Pneumonia triage, "
+                "Diabetic Retinopathy screening, and institutional custom model probability exports."
             ),
-            "example_title": "What stays inside the hospital",
+            "example_title": "Institutional IT & Workflow Profile",
             "example_body": (
-                "• Raw patient CSVs &amp; imaging folders stay on local hospital storage.<br>"
-                "• Works on standard clinic laptops (no cloud upload, no GPU needed).<br>"
-                "• Supports Chest X-Ray TB/Pneumonia and Diabetic Retinopathy screening."
+                "• <strong>Deployment Footprint:</strong> Single local folder + Python environment (<code>run_lens.bat</code>).<br>"
+                "• <strong>Network Calls:</strong> <code>0</code> external requests (telemetry disabled).<br>"
+                "• <strong>Small Cohort Ready:</strong> Gracefully handles LMIC pilot cohorts starting at <code>N &ge; 50</code>."
             ),
         },
-        "2. Privacy Shield": {
-            "tag": "STAGE 02 — 4-GATE READINESS & ZERO-PHI",
-            "title": "Automatically removes patient identifiers before analysis",
+        "2. 4-Gate Privacy Shield": {
+            "tag": "LENS STAGE 02 — AUTOMATED DATA READINESS",
+            "title": "Strips CNICs, names, phones & MRNs before any statistics run",
             "body": (
-                "Gate 1 scans both column headers and cell patterns to strip Pakistani CNICs, names, "
-                "phone numbers, and hospital MRNs. Gates 2–4 verify schema integrity, isolate corrupted "
-                "rows, and score cohort readiness from 0–100%."
+                "<strong>Gate 1 (Privacy Guard)</strong> scans both column headers and cell contents via regex to strip "
+                "Pakistani CNICs, patient names, mobile numbers, and hospital MRNs. <strong>Gate 2 (Schema Integrity)</strong> "
+                "enforces &lt;5% missingness across required fields. <strong>Gate 3 (Quality Check)</strong> isolates corrupted "
+                "or unreadable cases locally into PHI-free <code>rejected_cases.csv</code>. <strong>Gate 4 (Subgroup Power)</strong> "
+                "computes a 0–100% Data Readiness Score (<code>&ge;90%</code> required for official consortium certification)."
             ),
-            "example_title": "Live privacy gate example",
+            "example_title": "Automated Gate 1 Scrubbing Example",
             "example_body": (
-                "<strong>Automatically Stripped:</strong> <code>patient_name</code>, <code>cnic</code>, "
+                "<strong>Detected &amp; Stripped Locally:</strong> <code>patient_name</code>, <code>cnic</code>, "
                 "<code>phone_number</code>, <code>hospital_mrn</code><br>"
-                "<strong>Retained for Audit:</strong> <code>age</code>, <code>sex</code>, "
-                "<code>clinical_setting</code>, <code>device_model</code><br>"
-                "<strong>Residual Patient IDs:</strong> <code>0</code>"
+                "<strong>Retained Anonymous Fields:</strong> <code>age</code>, <code>sex</code>, "
+                "<code>clinical_setting</code>, <code>device_model</code>, <code>ground_truth</code><br>"
+                "<strong>Verified Residual PHI:</strong> <code>0 identifiers</code>"
             ),
         },
-        "3. AI Nutrition Label": {
-            "tag": "STAGE 03 — LOCAL SAFETY SCORECARD",
-            "title": "Prints a 1-page Green / Yellow / Red regulatory scorecard",
+        "3. Subgroup Recalibration": {
+            "tag": "LENS STAGE 03 — BIOSTATISTICAL AUDITING",
+            "title": "Quantifies urban/rural & scanner bias, then computes local fixes",
             "body": (
-                "MATHECINE Lens compares local hospital accuracy against Western vendor claims across "
-                "urban/rural clinics and scanner tiers, then recommends localized Platt or Isotonic "
-                "recalibration thresholds to restore safe sensitivity."
+                "Computes Sensitivity, Specificity, AUROC, and Expected Calibration Error (ECE) with 95% bootstrap "
+                "confidence intervals overall and sliced across <strong>Sex</strong>, <strong>Age Group</strong>, "
+                "<strong>Urban vs. Rural Setting</strong>, and <strong>Scanner Hardware Tier</strong>. Runs out-of-fold "
+                "cross-validated <strong>Platt scaling</strong> and <strong>Isotonic regression</strong> to recommend "
+                "site-specific probability thresholds that restore target clinical sensitivity."
             ),
-            "example_title": "Two clean outputs generated",
+            "example_title": "Clinical Output for Departmental Review",
             "example_body": (
-                "• <strong>Clinical_AI_Nutrition_Label.pdf</strong> — 1-page visual safety report for hospital leadership.<br>"
-                "• <strong>Consortium_Summary.json</strong> — Strictly aggregate <code>&lt;5 KB</code> file with zero patient rows."
+                "• <strong>Local vs. Global Claims:</strong> Quantifies exact percentage-point drift with 95% CIs.<br>"
+                "• <strong>Calibration Recovery:</strong> e.g., ECE reduced from <code>0.135</code> to <code>0.044</code> via Platt scaling.<br>"
+                "• <strong>Actionable Thresholds:</strong> Separate guidance for Urban digital vs. Rural portable units."
             ),
         },
-        "4. Open Benchmarks": {
-            "tag": "STAGE 04 — MATHECINE ATLAS (THIS PORTAL)",
-            "title": "Pools anonymous hospital summaries into live benchmarks",
+        "4. Two Sovereign Outputs": {
+            "tag": "LENS STAGE 04 — SEPARATION OF LOCAL & SHARED ARTIFACTS",
+            "title": "1-page regulatory PDF stays local; optional <5 KB JSON syncs to Atlas",
             "body": (
-                "Only the tiny <code>&lt;5 KB</code> anonymous summary enters <strong>MATHECINE Atlas</strong>. "
-                "Explore pooled multi-center results in <strong>BENCHMARKS</strong>, test CSV readiness in "
-                "<strong>DATA CHECK</strong>, or complete the 10–20 minute walkthrough in <strong>TRAINING</strong>."
+                "MATHECINE Lens generates exactly two deliverables. Departmental leadership keeps the visual "
+                "Green/Yellow/Red <strong>Clinical AI Nutrition Label (PDF)</strong> for M&amp;M conferences, procurement "
+                "committees, and IRB records. If the institution opts in to the consortium study, only the strictly "
+                "aggregate <strong>Consortium_Summary.json (&lt;5 KB)</strong> is shared."
             ),
-            "example_title": "What leaves the hospital",
+            "example_title": "Deliverables Boundary",
             "example_body": (
-                "• <strong>Shared:</strong> Aggregate Sensitivity, Specificity, AUROC, ECE &amp; subgroup counts (<code>&lt;5 KB</code>).<br>"
-                "• <strong>Never Shared:</strong> Names, CNICs, phone numbers, MRNs, images, or individual patient rows."
+                "• <strong>Local Only:</strong> <code>Clinical_AI_Nutrition_Label.pdf</code> (1-page visual scorecard) + <code>rejected_cases.csv</code>.<br>"
+                "• <strong>Consortium Opt-In:</strong> <code>Consortium_Summary.json</code> (<code>~2.8 KB</code>, schema-validated, 0 patient IDs)."
             ),
         },
     }
 
-    selected_step = _interactive_selector("Choose a stage", step_keys, key="how_step_selector")
+    selected_step = _interactive_selector("Choose a Lens stage", step_keys, key="how_step_selector")
     info = step_content[selected_step]
 
-    s_left, s_right = st.columns([1.3, 1.0])
+    s_left, s_right = st.columns([1.35, 1.0])
     with s_left:
         st.markdown(
             _html(
                 f"""
                 <div class="interactive-stage">
                     <div class="step-num">{_esc(info['tag'])}</div>
-                    <h4 style="margin:0.2rem 0 0.45rem 0; color:{NAVY}; font-size:1.12rem;">
+                    <h4 style="margin:0.2rem 0 0.45rem 0; color:{NAVY}; font-size:1.1rem;">
                         {_esc(info['title'])}
                     </h4>
-                    <p style="margin:0; color:{SLATE}; font-size:0.93rem; line-height:1.6;">
+                    <p style="margin:0; color:{SLATE}; font-size:0.92rem; line-height:1.6;">
                         {info['body']}
                     </p>
                 </div>
@@ -1597,7 +1706,7 @@ def render_interactive_how_it_works() -> None:
             _html(
                 f"""
                 <div class="example-box">
-                    <div style="font-weight:700; color:{MOLAB_BLUE}; font-size:0.82rem;
+                    <div style="font-weight:700; color:{MOLAB_BLUE}; font-size:0.81rem;
                                 text-transform:uppercase; letter-spacing:0.05em; margin-bottom:0.45rem;">
                         {_esc(info['example_title'])}
                     </div>
@@ -1608,14 +1717,311 @@ def render_interactive_how_it_works() -> None:
             unsafe_allow_html=True,
         )
 
+    with st.expander("IRB & Faculty Verification: Inspect Exact Zero-PHI Payload Leaving the Hospital (<5 KB JSON)", expanded=False):
+        st.caption(
+            "Only aggregate statistical metrics ever exit MATHECINE Lens. No patient names, CNICs, MRNs, "
+            "dates of birth, clinical images, or individual patient rows exist in the schema."
+        )
+        st.code(
+            '{\n'
+            '  "tool": "MATHECINE Lens", "incubated_at": "MoLab Pakistan", "site_code": "PK_HOSP_01",\n'
+            '  "cohort": {"n_clean": 294, "n_rejected": 6, "prevalence": 0.303},\n'
+            '  "data_readiness": {"score": 99.5, "certified_ready": true, "phi_columns_stripped_count": 3},\n'
+            '  "overall_local": {"sensitivity": [0.786, 0.701, 0.876], "specificity": [0.883, 0.836, 0.925], "auroc": [0.901, 0.864, 0.937], "ece": [0.080, 0.063, 0.126]},\n'
+            '  "recalibration": {"recommended_method": "platt", "raw_ece": 0.080, "platt_ece": 0.044, "default_threshold": 0.50, "recommended_threshold": 0.183}\n'
+            '}',
+            language="json",
+        )
+
+    st.divider()
+
+    # ------------------------------------------------------------------
+    # SECTION B: WHY THIS STUDY MATTERS & WHY INSTITUTIONS SHOULD PARTICIPATE
+    # ------------------------------------------------------------------
+    st.markdown(
+        '<div class="section-heading">Why This Study Matters &amp; Why Your Institution Should Participate</div>'
+        '<div class="section-caption">'
+        "An academic and clinical governance briefing for Department Chairs, Senior Consultants, Hospital Medical Directors, and IRB Committees."
+        "</div>",
+        unsafe_allow_html=True,
+    )
+
+    faculty_topics = [
+        "Why This Study Is Critical",
+        "Institutional Benefits",
+        "Why Nominate a Clinical Auditor",
+        "IRB & Governance Safeguards",
+    ]
+    selected_topic = _interactive_selector("Select executive briefing topic", faculty_topics, key="faculty_brief_topic")
+
+    if selected_topic == "Why This Study Is Critical":
+        b1, b2, b3 = st.columns(3)
+        with b1:
+            st.markdown(
+                _html(
+                    f"""
+                    <div class="clinical-card" style="border-top:3px solid {MOLAB_BLUE};">
+                        <div class="step-num">THE EVIDENCE GAP</div>
+                        <h4 style="margin:0.2rem 0 0.45rem 0; color:{NAVY};">Western Validation Does Not Guarantee Local Safety</h4>
+                        <p style="margin:0; font-size:0.89rem; color:{SLATE}; line-height:1.58;">
+                            Over 90% of commercial diagnostic AI models are trained and cleared on European or North American
+                            cohorts acquired on flagship Tier-1 scanners. Across Pakistani tertiary and district hospitals—where
+                            portable units, legacy CR cassettes, higher disease severity, and distinct age/comorbidity profiles
+                            prevail—unverified deployment risks silent <strong>8–18 percentage-point drops in sensitivity</strong>.
+                        </p>
+                    </div>
+                    """
+                ),
+                unsafe_allow_html=True,
+            )
+        with b2:
+            st.markdown(
+                _html(
+                    f"""
+                    <div class="clinical-card" style="border-top:3px solid {MOLAB_BLUE};">
+                        <div class="step-num">SCIENTIFIC RIGOR</div>
+                        <h4 style="margin:0.2rem 0 0.45rem 0; color:{NAVY};">First Multi-Center South Asian Post-Model Benchmark</h4>
+                        <p style="margin:0; font-size:0.89rem; color:{SLATE}; line-height:1.58;">
+                            Single-site pilot papers cannot separate true hardware shift from local sampling variance. By
+                            pooling certified site-level summaries via <strong>DerSimonian–Laird random-effects meta-analysis</strong>
+                            (reporting pooled 95% CIs, Cochran's Q, &tau;&sup2;, and I&sup2; heterogeneity), this study establishes
+                            reproducible national and LMIC evidence for clinical deployment standards.
+                        </p>
+                    </div>
+                    """
+                ),
+                unsafe_allow_html=True,
+            )
+        with b3:
+            st.markdown(
+                _html(
+                    f"""
+                    <div class="clinical-card" style="border-top:3px solid {MOLAB_BLUE};">
+                        <div class="step-num">CLINICAL IMPACT</div>
+                        <h4 style="margin:0.2rem 0 0.45rem 0; color:{NAVY};">From Passive Buyers to Evidence-Led Regulators</h4>
+                        <p style="margin:0; font-size:0.89rem; color:{SLATE}; line-height:1.58;">
+                            Rather than rejecting AI outright or trusting unverified vendor brochures, MATHECINE gives hospitals
+                            concrete remediation: <strong>localized Platt/Isotonic probability recalibration</strong> and
+                            site-specific thresholds that protect patients in both tertiary centers and rural clinics.
+                        </p>
+                    </div>
+                    """
+                ),
+                unsafe_allow_html=True,
+            )
+    elif selected_topic == "Institutional Benefits":
+        i1, i2, i3, i4 = st.columns(4)
+        pillars = [
+            (
+                "01 · DATA SOVEREIGNTY",
+                "Zero Patient Data Leaves Campus",
+                "All clinical files remain behind your hospital firewall. Your institution retains 100% ownership and IRB custody of patient records.",
+            ),
+            (
+                "02 · IMMEDIATE UTILITY",
+                "Audit-Ready 1-Page Scorecard",
+                "Receive an instant, zero-cost Clinical AI Nutrition Label (PDF) and recalibrated thresholds for procurement, PACS review, and departmental M&M.",
+            ),
+            (
+                "03 · ACADEMIC CREDIT",
+                "Consortium Authorship & Recognition",
+                "Institutions completing certified audits (>=90% readiness) are recognized as Partner Sites in multi-center manuscripts and national policy briefs.",
+            ),
+            (
+                "04 · CAPACITY BUILDING",
+                "Train Residents & Clinical Faculty",
+                "Equip fellows, residents, and clinical data staff with practical TRIPOD-AI / CLAIM-aligned auditing and calibration skills in under 20 minutes.",
+            ),
+        ]
+        for col, (tag, title, body) in zip((i1, i2, i3, i4), pillars):
+            with col:
+                st.markdown(
+                    _html(
+                        f"""
+                        <div class="clinical-card" style="border-top:3px solid {MOLAB_BLUE};">
+                            <div class="step-num">{_esc(tag)}</div>
+                            <h4 style="margin:0.2rem 0 0.4rem 0; color:{NAVY}; font-size:0.97rem;">{_esc(title)}</h4>
+                            <p style="margin:0; font-size:0.87rem; color:{SLATE}; line-height:1.55;">{_esc(body)}</p>
+                        </div>
+                        """
+                    ),
+                    unsafe_allow_html=True,
+                )
+    elif selected_topic == "Why Nominate a Clinical Auditor":
+        n_l, n_r = st.columns([1.3, 1.0])
+        with n_l:
+            st.markdown(
+                _html(
+                    f"""
+                    <div class="interactive-stage">
+                        <div class="step-num">INSTITUTIONAL GOVERNANCE ROLE</div>
+                        <h4 style="margin:0.2rem 0 0.5rem 0; color:{NAVY}; font-size:1.1rem;">
+                            Why Every Participating Institution Should Nominate One Clinical Auditor
+                        </h4>
+                        <p style="margin:0 0 0.65rem 0; color:{SLATE}; font-size:0.92rem; line-height:1.6;">
+                            Software alone cannot validate clinical truth. External vendors do not know your hospital's patient
+                            mix, referral patterns, or imaging artifacts. Nominating <strong>one faculty member, senior
+                            resident, or clinical research lead</strong> ensures that <em>your department's clinical judgment</em>
+                            governs how AI tools are evaluated locally.
+                        </p>
+                        <p style="margin:0; color:{SLATE}; font-size:0.91rem; line-height:1.6;">
+                            <strong>Focused Scope, Low Time Burden:</strong> The nominated Institutional Clinical Auditor completes
+                            the <strong>10–20 minute verified orientation</strong> (in the <code>TRAINING</code> tab—zero coding
+                            required), verifies ground-truth adjudication standards for borderline/ungradable scans, reviews the
+                            1-page Nutrition Label with departmental leadership, and authorizes voluntary export of the
+                            <code>&lt;5 KB</code> anonymous summary.
+                        </p>
+                    </div>
+                    """
+                ),
+                unsafe_allow_html=True,
+            )
+        with n_r:
+            st.markdown(
+                _html(
+                    f"""
+                    <div class="example-box">
+                        <div style="font-weight:700; color:{MOLAB_BLUE}; font-size:0.81rem;
+                                    text-transform:uppercase; letter-spacing:0.05em; margin-bottom:0.5rem;">
+                            What Your Institutional Nominee Receives
+                        </div>
+                        <div>
+                            • <strong>Formal Attribution:</strong> Listed as Site Clinical Auditor / Institutional Lead on consortium outputs.<br>
+                            • <strong>Verified Orientation Certificate:</strong> Tamper-evident MoLab Pakistan completion code (<code>MLAB-...</code>).<br>
+                            • <strong>Direct Co-Authorship Track:</strong> Eligible for consortium authorship on multi-center validation studies.<br>
+                            • <strong>Zero Coding Overhead:</strong> Supported directly by MoLab Pakistan's offline MATHECINE Lens workbench.
+                        </div>
+                    </div>
+                    """
+                ),
+                unsafe_allow_html=True,
+            )
+    else:
+        g1, g2 = st.columns(2)
+        with g1:
+            st.markdown(
+                _html(
+                    f"""
+                    <div class="clinical-card" style="border-top:3px solid {MOLAB_BLUE};">
+                        <div class="step-num">TECHNICAL &amp; ETHICAL SAFEGUARDS</div>
+                        <h4 style="margin:0.2rem 0 0.45rem 0; color:{NAVY};">Designed for Straightforward IRB / ERC Review</h4>
+                        <p style="margin:0; font-size:0.89rem; color:{SLATE}; line-height:1.6;">
+                            • <strong>Air-Gap Capable:</strong> MATHECINE Lens runs offline with zero external API or telemetry calls.<br>
+                            • <strong>Pre-Analysis PHI Guard:</strong> Deterministic header + regex scrubbing removes CNICs, names, phones, and MRNs before computing metrics.<br>
+                            • <strong>Mathematical Non-Reidentifiability:</strong> Exported summaries contain strictly site-level rates and subgroup totals (&lt;5 KB); no individual record can be reconstructed.
+                        </p>
+                    </div>
+                    """
+                ),
+                unsafe_allow_html=True,
+            )
+        with g2:
+            st.markdown(
+                _html(
+                    f"""
+                    <div class="clinical-card" style="border-top:3px solid {MOLAB_BLUE};">
+                        <div class="step-num">INSTITUTIONAL CONTROL</div>
+                        <h4 style="margin:0.2rem 0 0.45rem 0; color:{NAVY};">Transparent, Voluntary &amp; Non-Commercial</h4>
+                        <p style="margin:0; font-size:0.89rem; color:{SLATE}; line-height:1.6;">
+                            • <strong>100% Open Academic Initiative:</strong> Incubated at Mathematical Oncology Lab Pakistan (MoLab Pakistan)—free for partner hospitals.<br>
+                            • <strong>Review Before Sharing:</strong> Hospital leadership inspects both the PDF and the tiny JSON locally before deciding whether to submit.<br>
+                            • <strong>Reproducible Science:</strong> Deterministic bootstrap seeding (<code>seed=42</code>) ensures every confidence interval is auditable.
+                        </p>
+                    </div>
+                    """
+                ),
+                unsafe_allow_html=True,
+            )
+
     st.markdown("<div style='height:0.65rem;'></div>", unsafe_allow_html=True)
 
-    # Interactive 5-Second Dataset-Shift Explorer
+    # Interactive Institutional Readiness & Participation Estimator + Downloadable Memo
+    st.markdown(
+        '<div class="section-heading">Interactive Institutional Participation Planner</div>'
+        '<div class="section-caption">'
+        "Estimate audit runtime, certification eligibility, and deliverables for your department—and download a "
+        "ready-to-share 1-page briefing memo for your Department Chair or IRB."
+        "</div>",
+        unsafe_allow_html=True,
+    )
+
+    plan_l, plan_r = st.columns([1.05, 1.35])
+    with plan_l:
+        with st.container(border=True):
+            dept_choice = st.selectbox(
+                "Select Your Clinical Department",
+                options=[
+                    "Radiology — Chest X-Ray & TB Triage",
+                    "Ophthalmology — Diabetic Retinopathy Screening",
+                    "Oncology — Breast Mammography & Histopathology",
+                    "Multi-Specialty Diagnostic / Teaching Hospital",
+                ],
+                key="inst_plan_dept",
+            )
+            cohort_n = st.slider(
+                "Estimated Local Retrospective Cohort Size (N Cases)",
+                min_value=50,
+                max_value=1000,
+                value=300,
+                step=50,
+                key="inst_plan_n",
+            )
+            memo_md = _build_institutional_briefing_memo(dept_choice, cohort_n)
+            st.download_button(
+                label="Download 1-Page Faculty & IRB Briefing Memo (.md)",
+                data=memo_md.encode("utf-8"),
+                file_name="MATHECINE_Institutional_Participation_Brief.md",
+                mime="text/markdown",
+                type="primary",
+                width="stretch",
+                key="dl_faculty_memo",
+            )
+
+    with plan_r:
+        est_runtime = "15–20 min" if cohort_n <= 300 else "20–30 min"
+        tier_label = "Full Certification" if cohort_n >= 200 else "LMIC Pilot Tier"
+        tier_sub = "Eligible for >=90% Consortium Certification" if cohort_n >= 200 else "Supported cleanly (N >= 50 minimum)"
+        p1, p2, p3 = st.columns(3)
+        with p1:
+            st.markdown(
+                _kpi_card_html("Offline Audit Time", est_runtime, "On a standard departmental PC", accent="teal", value_accent="teal"),
+                unsafe_allow_html=True,
+            )
+        with p2:
+            st.markdown(
+                _kpi_card_html("Statistical Power", tier_label, tier_sub, accent="teal"),
+                unsafe_allow_html=True,
+            )
+        with p3:
+            st.markdown(
+                _kpi_card_html("Patient Data Shared", "0 Bytes", "Strictly <5 KB aggregate JSON only"),
+                unsafe_allow_html=True,
+            )
+        st.markdown("<div style='height:0.5rem;'></div>", unsafe_allow_html=True)
+        st.markdown(
+            _html(
+                f"""
+                <div class="example-box">
+                    <strong style="color:{MOLAB_BLUE};">Recommended Departmental Action:</strong>
+                    Nominate one faculty member or senior resident as your <strong>Institutional Clinical Auditor</strong>
+                    in the <strong>Get Us Involved</strong> tab, have them complete the 10–20 minute verified orientation
+                    in <strong>TRAINING</strong>, and run <strong>MATHECINE Lens</strong> offline on your N={cohort_n} cohort.
+                </div>
+                """
+            ),
+            unsafe_allow_html=True,
+        )
+
+    st.divider()
+
+    # ------------------------------------------------------------------
+    # SECTION C: INTERACTIVE 5-SECOND DATASET-SHIFT PREVIEW
+    # ------------------------------------------------------------------
     st.markdown(
         '<div class="section-heading">Interactive Preview: Why Local Testing Matters</div>'
         '<div class="section-caption">'
         "Select a hospital setting and scanner tier below to see how an AI claiming 92% sensitivity abroad "
-        "behaves locally—and how MATHECINE fixes it."
+        "behaves locally—and how MATHECINE recalibrates it."
         "</div>",
         unsafe_allow_html=True,
     )
@@ -1623,6 +2029,7 @@ def render_interactive_how_it_works() -> None:
     sim_left, sim_right = st.columns([1.05, 1.35])
     with sim_left:
         with st.container(border=True):
+            st.caption("Hospital Setting")
             sim_setting = _interactive_selector(
                 "Hospital Setting",
                 ["Urban Tertiary Hospital", "Rural District Clinic"],
@@ -2975,14 +3382,14 @@ def render_tab_readiness() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Tab 5: Get Us Involved — Submit Interest to Join MATHECINE Clinical Auditor
+# Tab 5: Get Us Involved — Institutional Nomination & Clinical Auditor Interest
 # ---------------------------------------------------------------------------
 def render_tab_auditor_portal() -> None:
     st.markdown(
-        '<div class="section-heading">Get Us Involved — MATHECINE Clinical Auditor Interest</div>'
+        '<div class="section-heading">Get Us Involved — Institutional Nomination &amp; Clinical Auditor Interest</div>'
         '<div class="section-caption">'
-        "Interested in joining MATHECINE as a Clinical Auditor with MoLab Pakistan? Submit your interest below. "
-        "Personal details are never shown publicly."
+        "Department Chairs and Senior Faculty may nominate a <strong>Clinical Auditor</strong> from their institution, "
+        "or clinicians and researchers may submit individual interest to join MATHECINE. Personal details are never shown publicly."
         "</div>",
         unsafe_allow_html=True,
     )
@@ -2990,11 +3397,32 @@ def render_tab_auditor_portal() -> None:
     app_left, app_right = st.columns([1.45, 0.9])
     with app_left:
         with st.form("auditor_interest_form", clear_on_submit=False):
+            sub_type = st.radio(
+                "Submission Type *",
+                options=[
+                    "Institutional Faculty Nomination (Nominating a Clinical Auditor)",
+                    "Individual Interest to Join as a Clinical Auditor",
+                ],
+                horizontal=True,
+                key="aud_sub_type",
+            )
+            r0c1, r0c2 = st.columns(2)
+            with r0c1:
+                institution = st.text_input(
+                    "Institution / Teaching Hospital & Department *",
+                    placeholder="e.g., KEMU / SKMCH / AKU — Department of Radiology",
+                )
+            with r0c2:
+                nominator = st.text_input(
+                    "Nominating Chair / Faculty Name (if nominating)",
+                    placeholder="Optional — e.g., Prof. Dr. Head of Department",
+                )
+
             r1c1, r1c2 = st.columns(2)
             with r1c1:
-                full_name = st.text_input("Full Name *", placeholder="Dr. Ayesha Siddiqui")
+                full_name = st.text_input("Nominee / Applicant Full Name *", placeholder="Dr. Ayesha Siddiqui")
             with r1c2:
-                email = st.text_input("Email Address *", placeholder="ayesha.siddiqui@hospital.edu.pk")
+                email = st.text_input("Institutional Email Address *", placeholder="ayesha.siddiqui@hospital.edu.pk")
 
             r2c1, r2c2 = st.columns(2)
             with r2c1:
@@ -3005,21 +3433,21 @@ def render_tab_auditor_portal() -> None:
             r3c1, r3c2 = st.columns(2)
             with r3c1:
                 role = st.selectbox(
-                    "Clinical / Technical Background *",
+                    "Clinical / Academic Role *",
                     options=[
-                        "MBBS / Medical Officer",
-                        "Radiology / Pathology Resident",
+                        "Department Chair / Senior Faculty",
                         "Consultant / Clinical Specialist",
+                        "Radiology / Pathology / Ophthalmology Resident",
+                        "MBBS / Medical Officer",
                         "Biostatistician / Clinical Data Scientist",
                         "Clinical Research Coordinator",
                         "Biomedical Engineer / Medical Physicist",
                         "Medical Student / Trainee",
-                        "Other Healthcare or Data Background",
                     ],
                 )
             with r3c2:
                 specialty_focus = st.selectbox(
-                    "Area of Clinical Interest *",
+                    "Department / Specialty Focus *",
                     options=[
                         "Pulmonology / Chest X-Ray & TB",
                         "Ophthalmology / Diabetic Retinopathy",
@@ -3034,17 +3462,17 @@ def render_tab_auditor_portal() -> None:
                 "Estimated Availability (Hours / Week)",
                 min_value=2,
                 max_value=30,
-                value=6,
+                value=4,
                 step=1,
             )
             notes = st.text_area(
-                "Brief Note (Institution, Experience, or Why You Would Like to Join)",
-                placeholder="Optional — share your hospital, university, or clinical interests.",
-                height=90,
+                "Institutional Context or Brief Note",
+                placeholder="Optional — approximate cohort size, imaging modality, or IRB coordination note.",
+                height=85,
             )
 
             submitted_app = st.form_submit_button(
-                "Submit Clinical Auditor Interest",
+                "Submit Institutional Nomination / Auditor Interest",
                 type="primary",
                 width="stretch",
             )
@@ -3054,10 +3482,13 @@ def render_tab_auditor_portal() -> None:
             clean_email = email.strip()
             clean_city = city.strip()
             clean_country = country.strip()
+            clean_inst = institution.strip()
 
             errors: list[str] = []
+            if not clean_inst:
+                errors.append("Institution / Hospital & Department is required.")
             if not clean_name:
-                errors.append("Full Name is required.")
+                errors.append("Nominee / Applicant Full Name is required.")
             if not clean_email or "@" not in clean_email or "." not in clean_email.split("@")[-1]:
                 errors.append("Please enter a valid Email Address.")
             if not clean_city:
@@ -3069,6 +3500,14 @@ def render_tab_auditor_portal() -> None:
                 for err in errors:
                     st.error(err)
             else:
+                type_tag = "Institutional Nomination" if "Nomination" in sub_type else "Individual Interest"
+                meta_bits = [f"Type: {type_tag}", f"Institution: {clean_inst}"]
+                if nominator.strip():
+                    meta_bits.append(f"Nominated by: {nominator.strip()}")
+                if notes.strip():
+                    meta_bits.append(f"Note: {notes.strip()}")
+                combined_notes = " | ".join(meta_bits)
+
                 payload = {
                     "full_name": clean_name,
                     "email": clean_email,
@@ -3080,7 +3519,7 @@ def render_tab_auditor_portal() -> None:
                     "device_ready": True,
                     "sandbox_score_pct": 0.0,
                     "sandbox_passed": False,
-                    "notes": notes.strip(),
+                    "notes": combined_notes,
                 }
                 try:
                     receipt = save_auditor_application(payload, csv_path=DEFAULT_APPLICATIONS_CSV)
@@ -3097,8 +3536,9 @@ def render_tab_auditor_portal() -> None:
                         else ""
                     )
                     st.success(
-                        f"Interest submitted. Reference ID: **{sub_id}**. "
-                        f"Thank you for expressing interest in joining MATHECINE Clinical Auditing.{sync_note}"
+                        f"Submission recorded. Reference ID: **{sub_id}**. "
+                        f"Thank you — our MoLab Pakistan team will follow up with onboarding details. "
+                        f"Next step: complete the 10–20 minute verified orientation in the TRAINING tab.{sync_note}"
                     )
                 except Exception as exc:
                     st.error(f"Unable to record submission right now: {exc}")
