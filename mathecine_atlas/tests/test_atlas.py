@@ -771,3 +771,239 @@ def test_atlas_app_streamlit_smoke_render() -> None:
     # Strict zero-PHI screen check on rendered dashboard output
     assert CNIC_REGEX.search(combined_text) is None
     assert PK_PHONE_REGEX.search(combined_text) is None
+
+
+# ---------------------------------------------------------------------------
+# 8. Email-First 10-20 Min Training Run, Open Volunteer Form & GitHub Sync
+# ---------------------------------------------------------------------------
+
+
+def test_molab_pakistan_logo_asset_present() -> None:
+    logo_path = PROJECT_ROOT / "assets" / "molab_pakistan_logo.jpg"
+    assert logo_path.exists() and logo_path.stat().st_size > 10_000
+
+
+def test_email_first_training_lifecycle_and_enforcement(tmp_path: Path) -> None:
+    from src.training_portal import (
+        TRAINING_MODULES,
+        evaluate_full_training_progress,
+        format_training_certificate_text,
+        get_aggregate_training_stats,
+        grade_module_checkpoint,
+        grade_phi_spotting_exercise,
+        start_training_session,
+        submit_completed_training,
+    )
+
+    starts_csv = tmp_path / "training_starts.csv"
+    completions_csv = tmp_path / "training_completions.csv"
+
+    # Must reject invalid email first
+    with pytest.raises(ValueError, match="valid Email"):
+        start_training_session("not-an-email", "Fatima Noor", starts_csv_path=starts_csv)
+
+    session = start_training_session(
+        email="Fatima.Noor@kemu.edu.pk",
+        full_name="Fatima Noor",
+        affiliation="KEMU Lahore",
+        role_background="Medical / Health Sciences Student",
+        starts_csv_path=starts_csv,
+        sync_github=False,
+    )
+    assert session["session_id"].startswith("TRN-")
+    assert session["email"] == "fatima.noor@kemu.edu.pk"
+    assert starts_csv.exists()
+
+    # Submission blocked before modules & PHI exercise are completed
+    with pytest.raises(ValueError, match="incomplete"):
+        submit_completed_training(
+            session,
+            attestation_checked=True,
+            csv_path=completions_csv,
+            sync_github=False,
+        )
+
+    # Module 2 PHI spotting exercise validation
+    bad_phi = grade_phi_spotting_exercise(["patient_name", "cnic", "age"])
+    assert bad_phi["passed"] is False
+    assert "phone_number" in bad_phi["missed_phi"]
+    assert "age" in bad_phi["false_positives"]
+
+    good_phi = grade_phi_spotting_exercise(
+        ["patient_name", "cnic", "phone_number", "hospital_mrn"]
+    )
+    assert good_phi["passed"] is True
+    session["phi_exercise_result"] = good_phi
+
+    # Complete all 4 modules with correct answers
+    for mod in TRAINING_MODULES:
+        ans = {q["id"]: int(q["correct_index"]) for q in mod["questions"]}
+        res = grade_module_checkpoint(mod["id"], ans)
+        assert res["passed"] is True
+        session["completed_modules"][mod["id"]] = res
+
+    # Simulate 14.5 minutes elapsed (right inside 10-20 min target window)
+    sim_end_epoch = float(session["started_epoch"]) + (14.5 * 60.0)
+    progress = evaluate_full_training_progress(session, now_epoch=sim_end_epoch)
+    assert progress["ready_to_submit"] is True
+    assert progress["score_pct"] == pytest.approx(100.0)
+    assert progress["elapsed_minutes"] == pytest.approx(14.5, abs=0.05)
+    assert "Verified 10" in progress["pacing_status"]
+
+    # Attestation checkbox must be ticked
+    with pytest.raises(ValueError, match="confirmation"):
+        submit_completed_training(
+            session,
+            attestation_checked=False,
+            csv_path=completions_csv,
+            sync_github=False,
+            now_epoch=sim_end_epoch,
+        )
+
+    receipt = submit_completed_training(
+        session,
+        attestation_checked=True,
+        volunteer_interest_track="Pilot Run Volunteer — Guide Me Where Needed",
+        feedback_notes="Very clear for beginners!",
+        csv_path=completions_csv,
+        sync_github=False,
+        now_epoch=sim_end_epoch,
+    )
+    rec = receipt["record"]
+    assert rec["verification_code"].startswith("MLAB-")
+    assert rec["modules_completed"] == "4/4"
+    assert rec["score_pct"] == pytest.approx(100.0)
+    assert completions_csv.exists()
+
+    cert_txt = format_training_certificate_text(rec)
+    assert rec["verification_code"] in cert_txt
+    assert "MoLab" in cert_txt
+
+    # Public aggregate training stats must NEVER expose PII
+    stats = get_aggregate_training_stats(csv_path=completions_csv)
+    assert stats["total_completed"] == 1
+    assert stats["passed_count"] == 1
+    assert "fatima" not in json.dumps(stats).lower()
+    assert "kemu.edu.pk" not in json.dumps(stats).lower()
+
+
+def test_open_volunteer_submission_and_zero_pii_aggregate(tmp_path: Path) -> None:
+    from src.training_portal import (
+        get_aggregate_volunteer_stats,
+        save_volunteer_submission,
+    )
+
+    vol_csv = tmp_path / "volunteer_submissions.csv"
+    res = save_volunteer_submission(
+        {
+            "full_name": "Usman Tariq",
+            "email": "usman.tariq@example.pk",
+            "city": "Islamabad",
+            "country": "Pakistan",
+            "organization_or_university": "NUST",
+            "experience_level": "Complete Beginner (Zero AI Experience)",
+            "volunteer_track": "Pilot Run Volunteer — Guide Me Where Needed",
+            "hours_per_week": 6,
+            "training_verification_code": "MLAB-1234567890AB",
+            "motivation_notes": "Excited to support MoLab Pakistan.",
+        },
+        csv_path=vol_csv,
+        sync_github=False,
+    )
+    assert res["record"]["volunteer_id"].startswith("VOL-")
+    assert res["record"]["training_completed_flag"] is True
+    assert vol_csv.exists()
+
+    stats = get_aggregate_volunteer_stats(csv_path=vol_csv)
+    assert stats["total_volunteers"] == 1
+    assert stats["trained_volunteers"] == 1
+    raw_stats = json.dumps(stats).lower()
+    assert "usman" not in raw_stats
+    assert "example.pk" not in raw_stats
+
+
+def test_github_csv_sync_create_and_append_with_conflict_retry(monkeypatch: pytest.MonkeyPatch) -> None:
+    import base64
+    import urllib.error
+    import urllib.request
+    from src.training_portal import TRAINING_COMPLETION_COLUMNS, sync_csv_row_to_github
+
+    remote_store: dict[str, dict[str, Any]] = {}
+    conflict_injected = {"done": False}
+
+    class _FakeResp:
+        def __init__(self, payload: dict[str, Any]) -> None:
+            self._data = json.dumps(payload).encode("utf-8")
+
+        def read(self) -> bytes:
+            return self._data
+
+        def __enter__(self) -> "_FakeResp":
+            return self
+
+        def __exit__(self, *args: Any) -> None:
+            return None
+
+    def _fake_urlopen(req: urllib.request.Request, timeout: int = 12) -> _FakeResp:
+        url = req.full_url.split("?")[0]
+        method = req.get_method()
+        if method == "GET":
+            if url not in remote_store:
+                raise urllib.error.HTTPError(url, 404, "Not Found", hdrs=None, fp=None)  # type: ignore[arg-type]
+            return _FakeResp(remote_store[url])
+        if method == "PUT":
+            body = json.loads(req.data.decode("utf-8"))  # type: ignore[union-attr]
+            if url in remote_store and not conflict_injected["done"]:
+                conflict_injected["done"] = True
+                raise urllib.error.HTTPError(url, 409, "Conflict", hdrs=None, fp=None)  # type: ignore[arg-type]
+            new_sha = f"sha_{len(remote_store) + 1}_{len(body['content'])}"
+            remote_store[url] = {
+                "sha": new_sha,
+                "content": body["content"],
+            }
+            return _FakeResp(
+                {
+                    "commit": {"sha": new_sha},
+                    "content": {"html_url": "https://github.com/molab-pakistan/pilot-data/blob/main/data/training_completions.csv"},
+                }
+            )
+        raise AssertionError(f"Unexpected HTTP method: {method}")
+
+    monkeypatch.setattr(urllib.request, "urlopen", _fake_urlopen)
+    cfg = {
+        "token": "github_pat_fake_test_token",
+        "repo": "molab-pakistan/pilot-data",
+        "branch": "main",
+        "data_prefix": "data",
+    }
+
+    row1 = {col: "" for col in TRAINING_COMPLETION_COLUMNS}
+    row1.update({"session_id": "TRN-1", "verification_code": "MLAB-AAA", "email": "first@molab.pk", "score_pct": 100.0})
+    r1 = sync_csv_row_to_github(
+        "training_completions.csv",
+        TRAINING_COMPLETION_COLUMNS,
+        row1,
+        "training: add first row",
+        github_config=cfg,
+    )
+    assert r1["synced"] is True
+    assert r1["mode"] == "github_and_local"
+
+    # Second write hits simulated HTTP 409 once, retries cleanly, and preserves row1 + row2
+    row2 = {col: "" for col in TRAINING_COMPLETION_COLUMNS}
+    row2.update({"session_id": "TRN-2", "verification_code": "MLAB-BBB", "email": "second@molab.pk", "score_pct": 90.0})
+    r2 = sync_csv_row_to_github(
+        "training_completions.csv",
+        TRAINING_COMPLETION_COLUMNS,
+        row2,
+        "training: add second row",
+        github_config=cfg,
+    )
+    assert r2["synced"] is True
+    assert conflict_injected["done"] is True
+
+    stored_url = next(iter(remote_store.keys()))
+    decoded_csv = base64.b64decode(remote_store[stored_url]["content"]).decode("utf-8")
+    assert "first@molab.pk" in decoded_csv
+    assert "second@molab.pk" in decoded_csv
+    assert decoded_csv.strip().splitlines()[0].startswith("session_id,verification_code,email")

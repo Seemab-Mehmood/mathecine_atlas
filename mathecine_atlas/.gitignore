@@ -1,0 +1,46 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+eggs/
+.eggs/
+*.egg-info/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Testing & quality tooling
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Streamlit secrets & local env
+.streamlit/secrets.toml
+.env
+.env.*
+
+# Runtime auditor, training & volunteer submissions (keep PII out of public git history)
+data/auditor_applications.csv
+data/training_completions.csv
+data/training_starts.csv
+data/volunteer_submissions.csv
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+*.log
+*.tmp

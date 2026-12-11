@@ -16,9 +16,11 @@ Privacy Guarantee:
 
 from __future__ import annotations
 
+import base64
 import html
 import math
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -32,6 +34,8 @@ import streamlit as st
 PROJECT_ROOT = Path(__file__).resolve().parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
+
+MOLAB_LOGO_PATH = PROJECT_ROOT / "assets" / "molab_pakistan_logo.jpg"
 
 from src.auditor_portal import (  # noqa: E402
     BENCHMARK_FILES_PER_HOUR,
@@ -64,6 +68,26 @@ from src.readiness_demo import (  # noqa: E402
     evaluate_readiness,
     generate_sample_pakistani_cohort,
     get_sample_csv_bytes,
+)
+from src.training_portal import (  # noqa: E402
+    DEFAULT_TRAINING_CSV,
+    DEFAULT_TRAINING_STARTS_CSV,
+    DEFAULT_VOLUNTEERS_CSV,
+    PHI_EXERCISE_COLUMNS,
+    TRAINING_MODULES,
+    TRAINING_PASS_SCORE_PCT,
+    VOLUNTEER_EXPERIENCE_LEVELS,
+    VOLUNTEER_TRACKS,
+    evaluate_full_training_progress,
+    format_training_certificate_text,
+    get_aggregate_training_stats,
+    get_aggregate_volunteer_stats,
+    get_github_sync_status,
+    grade_module_checkpoint,
+    grade_phi_spotting_exercise,
+    save_volunteer_submission,
+    start_training_session,
+    submit_completed_training,
 )
 
 # ---------------------------------------------------------------------------
@@ -141,11 +165,21 @@ SUBGROUP_DIM_OPTIONS = {
 # Page Configuration
 # ---------------------------------------------------------------------------
 st.set_page_config(
-    page_title="MATHECINE Atlas — Post-Model Clinical AI Validation & Benchmarking for LMICs",
-    page_icon="🩺",
+    page_title="MATHECINE — An Initiative of MoLab Pakistan | Pilot Launch & Training",
+    page_icon=str(MOLAB_LOGO_PATH) if MOLAB_LOGO_PATH.exists() else "🩺",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
+
+
+@st.cache_data(show_spinner=False)
+def _get_molab_logo_data_uri() -> str:
+    """Load the official MoLab Pakistan logo as an inline base64 data URI (100% offline-safe)."""
+    if not MOLAB_LOGO_PATH.exists():
+        return ""
+    raw = MOLAB_LOGO_PATH.read_bytes()
+    b64 = base64.b64encode(raw).decode("ascii")
+    return f"data:image/jpeg;base64,{b64}"
 
 
 # ---------------------------------------------------------------------------
@@ -154,6 +188,11 @@ st.set_page_config(
 def _esc(value: Any) -> str:
     """HTML-escape any dynamic text before rendering inside static HTML layouts."""
     return html.escape("" if value is None else str(value), quote=True)
+
+
+def _html(block: str) -> str:
+    """Strip leading indentation from multiline HTML/CSS so Markdown never renders code blocks."""
+    return "\n".join(line.lstrip() for line in block.strip().splitlines())
 
 
 def _pick(obj: Any, *keys: str, default: Any = None) -> Any:
@@ -237,413 +276,693 @@ def _heterogeneity_badge_class(i2_pct: float) -> tuple[str, str]:
 # ---------------------------------------------------------------------------
 def inject_clinical_css() -> None:
     st.markdown(
-        f"""
-        <style>
-        html, body, [class*="css"] {{
-            font-family: {PLOTLY_FONT};
-            color: {NAVY};
-        }}
-        .stApp {{
-            background-color: {CANVAS};
-        }}
-        .block-container {{
-            padding-top: 1.4rem;
-            padding-bottom: 3rem;
-            max-width: 1380px;
-        }}
+        _html(
+            f"""
+            <style>
+            :root {{
+                color-scheme: light only;
+            }}
+            html, body, [class*="css"], [data-testid="stAppViewContainer"], [data-testid="stMain"] {{
+                font-family: {PLOTLY_FONT};
+                color: {NAVY};
+                background-color: {CANVAS};
+            }}
+            .stApp, [data-testid="stAppViewContainer"] {{
+                background-color: {CANVAS} !important;
+                color: {NAVY} !important;
+            }}
+            [data-testid="stHeader"] {{
+                background-color: {CANVAS} !important;
+            }}
+            .block-container {{
+                padding-top: 1.4rem;
+                padding-bottom: 3rem;
+                max-width: 1380px;
+            }}
 
-        /* Institutional Masthead */
-        .atlas-masthead {{
-            background: linear-gradient(135deg, {NAVY} 0%, {NAVY_MID} 72%, #115E59 100%);
-            border-top: 4px solid {TEAL};
-            border-radius: 12px;
-            padding: 1.55rem 1.85rem;
-            color: {WHITE};
-            box-shadow: 0 6px 20px rgba(15, 41, 66, 0.12);
-            margin-bottom: 0.9rem;
-        }}
-        .atlas-kicker {{
-            display: inline-block;
-            font-size: 0.75rem;
-            font-weight: 600;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
-            background: rgba(13, 148, 136, 0.24);
-            border: 1px solid rgba(153, 246, 228, 0.45);
-            color: #CCFBF1;
-            padding: 0.25rem 0.7rem;
-            border-radius: 999px;
-            margin-bottom: 0.65rem;
-        }}
-        .atlas-title {{
-            margin: 0;
-            font-size: 2.05rem;
-            font-weight: 800;
-            letter-spacing: -0.02em;
-            color: {WHITE};
-            line-height: 1.15;
-        }}
-        .atlas-subtitle {{
-            margin: 0.4rem 0 0 0;
-            font-size: 1.03rem;
-            font-weight: 400;
-            color: #E2E8F0;
-            line-height: 1.45;
-        }}
+            /* Bullet-proof high-contrast text overrides (prevents transparent fonts in dark mode) */
+            [data-testid="stMarkdownContainer"] p,
+            [data-testid="stMarkdownContainer"] li,
+            [data-testid="stMarkdownContainer"] span,
+            [data-testid="stMarkdownContainer"] strong,
+            [data-testid="stMarkdownContainer"] em,
+            [data-testid="stCaptionContainer"],
+            [data-testid="stCaptionContainer"] p,
+            [data-testid="stWidgetLabel"],
+            [data-testid="stWidgetLabel"] p,
+            [data-testid="stWidgetLabel"] label,
+            .stRadio label,
+            .stRadio label p,
+            .stCheckbox label,
+            .stCheckbox label p,
+            .stToggle label,
+            .stToggle label p,
+            .stSlider label,
+            .stSlider [data-testid="stTickBarMin"],
+            .stSlider [data-testid="stTickBarMax"],
+            [data-testid="stFileUploader"] label,
+            [data-testid="stFileUploader"] small,
+            [data-testid="stFileUploader"] span {{
+                color: {NAVY};
+                opacity: 1 !important;
+            }}
+            [data-testid="stCaptionContainer"],
+            [data-testid="stCaptionContainer"] p {{
+                color: {SLATE} !important;
+            }}
+            [data-testid="stMarkdownContainer"] code {{
+                background: #E2E8F0;
+                color: {NAVY};
+                padding: 0.12rem 0.35rem;
+                border-radius: 4px;
+                font-size: 0.85em;
+            }}
 
-        /* Auto-Polling Live Strip */
-        .poll-strip {{
-            background: {WHITE};
-            border: 1px solid {BORDER};
-            border-left: 4px solid {TEAL};
-            border-radius: 10px;
-            padding: 0.65rem 1.1rem;
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 1.15rem;
-            font-size: 0.86rem;
-            color: {SLATE};
-            box-shadow: 0 1px 2px rgba(15, 41, 66, 0.04);
-        }}
-        .poll-dot {{
-            display: inline-block;
-            width: 9px;
-            height: 9px;
-            border-radius: 50%;
-            background: {TEAL};
-            box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.2);
-            margin-right: 0.4rem;
-            vertical-align: middle;
-        }}
-        .poll-item strong {{
-            color: {NAVY};
-            font-variant-numeric: tabular-nums;
-        }}
-        .poll-mono {{
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-size: 0.8rem;
-            background: {CANVAS};
-            border: 1px solid {BORDER};
-            border-radius: 5px;
-            padding: 0.1rem 0.4rem;
-            color: {NAVY};
-        }}
+            /* Native Streamlit widgets forced to clean light clinical surfaces */
+            [data-testid="stVerticalBlockBorderWrapper"] {{
+                background-color: {WHITE};
+                border-color: {BORDER};
+                border-radius: 10px;
+            }}
+            [data-testid="stFileUploaderDropzone"] {{
+                background-color: {CANVAS} !important;
+                border: 1.5px dashed #94A3B8 !important;
+                color: {NAVY} !important;
+            }}
+            [data-testid="stFileUploaderDropzone"] * {{
+                color: {NAVY} !important;
+            }}
+            .stTextInput input,
+            .stTextArea textarea,
+            .stNumberInput input {{
+                background-color: {WHITE} !important;
+                color: {NAVY} !important;
+                border: 1px solid #CBD5E1 !important;
+                -webkit-text-fill-color: {NAVY} !important;
+            }}
+            .stTextInput input::placeholder,
+            .stTextArea textarea::placeholder {{
+                color: {MUTED} !important;
+                -webkit-text-fill-color: {MUTED} !important;
+                opacity: 1 !important;
+            }}
+            [data-baseweb="select"] > div {{
+                background-color: {WHITE} !important;
+                color: {NAVY} !important;
+                border-color: #CBD5E1 !important;
+            }}
+            [data-baseweb="select"] span,
+            [data-baseweb="select"] input {{
+                color: {NAVY} !important;
+            }}
+            [data-testid="stExpander"] {{
+                background-color: {WHITE} !important;
+                border: 1px solid {BORDER} !important;
+                border-radius: 10px !important;
+            }}
+            [data-testid="stExpander"] summary,
+            [data-testid="stExpander"] summary p,
+            [data-testid="stExpander"] summary span {{
+                color: {NAVY} !important;
+                font-weight: 600;
+            }}
 
-        /* Medical-Grade KPI Cards */
-        .kpi-card {{
-            background: {WHITE};
-            border: 1px solid {BORDER};
-            border-top: 3px solid {NAVY};
-            border-radius: 10px;
-            padding: 1.05rem 1.15rem;
-            box-shadow: 0 1px 3px rgba(15, 41, 66, 0.05);
-            height: 100%;
-        }}
-        .kpi-card.teal {{ border-top-color: {TEAL}; }}
-        .kpi-card.crimson {{ border-top-color: {CRIMSON}; }}
-        .kpi-card.amber {{ border-top-color: {AMBER}; }}
-        .kpi-label {{
-            font-size: 0.76rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: {MUTED};
-            margin-bottom: 0.35rem;
-        }}
-        .kpi-value {{
-            font-size: 1.72rem;
-            font-weight: 800;
-            color: {NAVY};
-            font-variant-numeric: tabular-nums;
-            line-height: 1.15;
-            margin-bottom: 0.3rem;
-        }}
-        .kpi-value.teal {{ color: {TEAL_DARK}; }}
-        .kpi-value.crimson {{ color: {CRIMSON}; }}
-        .kpi-value.amber {{ color: {AMBER}; }}
-        .kpi-sub {{
-            font-size: 0.81rem;
-            color: {SLATE};
-            line-height: 1.35;
-        }}
+            /* Buttons (Secondary & Primary) */
+            button[kind="secondary"],
+            button[data-testid="stBaseButton-secondary"],
+            .stDownloadButton button {{
+                background-color: {WHITE} !important;
+                color: {NAVY} !important;
+                border: 1px solid #CBD5E1 !important;
+                font-weight: 600 !important;
+            }}
+            button[kind="secondary"] p,
+            button[data-testid="stBaseButton-secondary"] p,
+            .stDownloadButton button p {{
+                color: {NAVY} !important;
+            }}
+            button[kind="secondary"]:hover,
+            button[data-testid="stBaseButton-secondary"]:hover,
+            .stDownloadButton button:hover {{
+                border-color: {TEAL} !important;
+                color: {TEAL_DARK} !important;
+                background-color: {TEAL_BG} !important;
+            }}
+            button[kind="primary"],
+            button[data-testid="stBaseButton-primary"],
+            .stFormSubmitButton button {{
+                background-color: {TEAL} !important;
+                color: {WHITE} !important;
+                border: 1px solid {TEAL_DARK} !important;
+                font-weight: 600 !important;
+            }}
+            button[kind="primary"] p,
+            button[data-testid="stBaseButton-primary"] p,
+            .stFormSubmitButton button p {{
+                color: {WHITE} !important;
+            }}
+            button[kind="primary"]:hover,
+            button[data-testid="stBaseButton-primary"]:hover,
+            .stFormSubmitButton button:hover {{
+                background-color: {TEAL_DARK} !important;
+            }}
 
-        /* Section Titles & Callouts */
-        .section-heading {{
-            font-size: 1.25rem;
-            font-weight: 700;
-            color: {NAVY};
-            margin: 1.35rem 0 0.25rem 0;
-            letter-spacing: -0.01em;
-        }}
-        .section-caption {{
-            font-size: 0.91rem;
-            color: {SLATE};
-            margin-bottom: 0.9rem;
-            line-height: 1.45;
-        }}
-        .clinical-card {{
-            background: {WHITE};
-            border: 1px solid {BORDER};
-            border-radius: 10px;
-            padding: 1.15rem 1.3rem;
-            box-shadow: 0 1px 3px rgba(15, 41, 66, 0.04);
-            height: 100%;
-        }}
-        .pos-card-muted {{
-            background: {WHITE};
-            border: 1px solid {BORDER};
-            border-left: 4px solid #94A3B8;
-            border-radius: 10px;
-            padding: 1.2rem 1.35rem;
-            height: 100%;
-        }}
-        .pos-card-primary {{
-            background: {TEAL_BG};
-            border: 1px solid {TEAL_BORDER};
-            border-left: 4px solid {TEAL};
-            border-radius: 10px;
-            padding: 1.2rem 1.35rem;
-            height: 100%;
-        }}
-        .privacy-banner {{
-            background: {TEAL_BG};
-            border: 1px solid {TEAL_BORDER};
-            border-left: 4px solid {TEAL};
-            border-radius: 10px;
-            padding: 0.9rem 1.15rem;
-            color: {NAVY};
-            font-size: 0.9rem;
-            margin-bottom: 1rem;
-            line-height: 1.45;
-        }}
-        .verdict-pass {{
-            background: {TEAL_BG};
-            border: 1px solid {TEAL_BORDER};
-            border-left: 5px solid {TEAL};
-            border-radius: 10px;
-            padding: 1rem 1.2rem;
-            margin-bottom: 0.9rem;
-        }}
-        .verdict-fail {{
-            background: {CRIMSON_BG};
-            border: 1px solid {CRIMSON_BORDER};
-            border-left: 5px solid {CRIMSON};
-            border-radius: 10px;
-            padding: 1rem 1.2rem;
-            margin-bottom: 0.9rem;
-        }}
-        .verdict-warn {{
-            background: {AMBER_BG};
-            border: 1px solid {AMBER_BORDER};
-            border-left: 5px solid {AMBER};
-            border-radius: 10px;
-            padding: 1rem 1.2rem;
-            margin-bottom: 0.9rem;
-        }}
+            /* Institutional Masthead */
+            .atlas-masthead {{
+                background: linear-gradient(135deg, {NAVY} 0%, {NAVY_MID} 62%, #0F766E 100%);
+                border-top: 4px solid {TEAL};
+                border-radius: 14px;
+                padding: 1.45rem 1.75rem;
+                color: {WHITE} !important;
+                box-shadow: 0 8px 24px rgba(15, 41, 66, 0.14);
+                margin-bottom: 0.9rem;
+                display: flex;
+                align-items: center;
+                gap: 1.4rem;
+                flex-wrap: wrap;
+            }}
+            .masthead-logo-wrap {{
+                background: #FFFFFF;
+                border-radius: 14px;
+                padding: 0.42rem;
+                width: 96px;
+                height: 96px;
+                flex-shrink: 0;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+                border: 2px solid rgba(153, 246, 228, 0.7);
+            }}
+            .masthead-logo-wrap img {{
+                width: 84px;
+                height: 84px;
+                object-fit: contain;
+                border-radius: 8px;
+                display: block;
+            }}
+            .masthead-body {{
+                flex: 1 1 320px;
+                min-width: 0;
+            }}
+            .masthead-pills {{
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.45rem;
+                margin-top: 0.75rem;
+            }}
+            .masthead-pill {{
+                display: inline-block;
+                font-size: 0.75rem;
+                font-weight: 700;
+                letter-spacing: 0.03em;
+                padding: 0.24rem 0.7rem;
+                border-radius: 999px;
+                background: rgba(255, 255, 255, 0.14);
+                border: 1px solid rgba(255, 255, 255, 0.28);
+                color: #F8FAFC !important;
+            }}
+            .masthead-pill.live {{
+                background: rgba(16, 185, 129, 0.24);
+                border-color: #6EE7B7;
+                color: #ECFDF5 !important;
+            }}
+            .masthead-pill.volunteer {{
+                background: rgba(245, 158, 11, 0.25);
+                border-color: #FCD34D;
+                color: #FFFBEB !important;
+            }}
+            .pilot-banner {{
+                background: linear-gradient(90deg, #F0FDFA 0%, #FFFFFF 60%, #FFFBEB 100%);
+                border: 1px solid {TEAL_BORDER};
+                border-left: 5px solid {TEAL};
+                border-radius: 12px;
+                padding: 0.95rem 1.2rem;
+                color: {NAVY} !important;
+                font-size: 0.92rem;
+                line-height: 1.5;
+                margin: 0.5rem 0 0.95rem 0;
+            }}
+            .beginner-card {{
+                background: {WHITE};
+                border: 1px solid {BORDER};
+                border-top: 4px solid {TEAL};
+                border-radius: 12px;
+                padding: 1.15rem 1.25rem;
+                height: 100%;
+                box-shadow: 0 2px 6px rgba(15, 41, 66, 0.05);
+            }}
+            .beginner-card.navy {{ border-top-color: {NAVY}; }}
+            .beginner-card.amber {{ border-top-color: {AMBER}; }}
+            .beginner-step-tag {{
+                display: inline-block;
+                font-size: 0.72rem;
+                font-weight: 800;
+                text-transform: uppercase;
+                letter-spacing: 0.06em;
+                color: {TEAL_DARK} !important;
+                background: {TEAL_BG};
+                border: 1px solid {TEAL_BORDER};
+                padding: 0.16rem 0.55rem;
+                border-radius: 999px;
+                margin-bottom: 0.5rem;
+            }}
+            .training-status-bar {{
+                background: {WHITE};
+                border: 1px solid {BORDER};
+                border-left: 4px solid {NAVY};
+                border-radius: 10px;
+                padding: 0.75rem 1.1rem;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 1.1rem;
+                align-items: center;
+                font-size: 0.87rem;
+                margin-bottom: 0.85rem;
+            }}
+            .atlas-kicker {{
+                display: inline-block;
+                font-size: 0.75rem;
+                font-weight: 600;
+                letter-spacing: 0.06em;
+                text-transform: uppercase;
+                background: rgba(13, 148, 136, 0.24);
+                border: 1px solid rgba(153, 246, 228, 0.45);
+                color: #CCFBF1 !important;
+                padding: 0.25rem 0.7rem;
+                border-radius: 999px;
+                margin-bottom: 0.65rem;
+            }}
+            .atlas-title {{
+                margin: 0;
+                font-size: 2.05rem;
+                font-weight: 800;
+                letter-spacing: -0.02em;
+                color: {WHITE} !important;
+                line-height: 1.15;
+            }}
+            .atlas-subtitle {{
+                margin: 0.4rem 0 0 0;
+                font-size: 1.03rem;
+                font-weight: 400;
+                color: #E2E8F0 !important;
+                line-height: 1.45;
+            }}
 
-        /* Workflow & Roadmap Cards */
-        .step-card {{
-            background: {WHITE};
-            border: 1px solid {BORDER};
-            border-radius: 10px;
-            padding: 1.1rem 1.15rem;
-            height: 100%;
-            box-shadow: 0 1px 2px rgba(15, 41, 66, 0.04);
-        }}
-        .step-num {{
-            display: inline-block;
-            font-size: 0.74rem;
-            font-weight: 800;
-            letter-spacing: 0.05em;
-            color: {TEAL_DARK};
-            background: {TEAL_BG};
-            border: 1px solid {TEAL_BORDER};
-            border-radius: 6px;
-            padding: 0.18rem 0.5rem;
-            margin-bottom: 0.55rem;
-        }}
-        .step-title {{
-            font-size: 0.98rem;
-            font-weight: 700;
-            color: {NAVY};
-            margin-bottom: 0.35rem;
-        }}
-        .step-body {{
-            font-size: 0.85rem;
-            color: {SLATE};
-            line-height: 1.45;
-        }}
+            /* Pre-Launch Transparency Notice */
+            .demo-notice {{
+                background: {AMBER_BG};
+                border: 1px solid {AMBER_BORDER};
+                border-left: 4px solid {AMBER};
+                border-radius: 10px;
+                padding: 0.72rem 1.05rem;
+                color: {NAVY} !important;
+                font-size: 0.86rem;
+                line-height: 1.45;
+                margin: 0.55rem 0 0.9rem 0;
+            }}
+            .demo-notice strong {{
+                color: #92400E !important;
+            }}
 
-        /* Gate Cards */
-        .gate-card {{
-            background: {WHITE};
-            border: 1px solid {BORDER};
-            border-radius: 10px;
-            padding: 1rem 1.05rem;
-            height: 100%;
-            box-shadow: 0 1px 2px rgba(15, 41, 66, 0.04);
-        }}
-        .gate-card.pass {{ border-top: 4px solid {TEAL}; }}
-        .gate-card.warn {{ border-top: 4px solid {AMBER}; }}
-        .gate-card.fail {{ border-top: 4px solid {CRIMSON}; }}
+            /* Auto-Polling Live Strip */
+            .poll-strip {{
+                background: {WHITE};
+                border: 1px solid {BORDER};
+                border-left: 4px solid {TEAL};
+                border-radius: 10px;
+                padding: 0.65rem 1.1rem;
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 1.15rem;
+                font-size: 0.86rem;
+                color: {SLATE};
+                box-shadow: 0 1px 2px rgba(15, 41, 66, 0.04);
+            }}
+            .poll-dot {{
+                display: inline-block;
+                width: 9px;
+                height: 9px;
+                border-radius: 50%;
+                background: {TEAL};
+                box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.2);
+                margin-right: 0.4rem;
+                vertical-align: middle;
+            }}
+            .poll-item strong {{
+                color: {NAVY} !important;
+                font-variant-numeric: tabular-nums;
+            }}
+            .poll-mono {{
+                font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+                font-size: 0.8rem;
+                background: {CANVAS};
+                border: 1px solid {BORDER};
+                border-radius: 5px;
+                padding: 0.1rem 0.4rem;
+                color: {NAVY} !important;
+            }}
 
-        /* Status Pills */
-        .badge {{
-            display: inline-block;
-            font-size: 0.74rem;
-            font-weight: 700;
-            padding: 0.16rem 0.55rem;
-            border-radius: 999px;
-            letter-spacing: 0.03em;
-            text-transform: uppercase;
-        }}
-        .badge-teal {{
-            background: {TEAL_BG};
-            color: {TEAL_DARK};
-            border: 1px solid {TEAL_BORDER};
-        }}
-        .badge-amber {{
-            background: {AMBER_BG};
-            color: #B45309;
-            border: 1px solid {AMBER_BORDER};
-        }}
-        .badge-crimson {{
-            background: {CRIMSON_BG};
-            color: {CRIMSON_DARK};
-            border: 1px solid {CRIMSON_BORDER};
-        }}
-        .badge-navy {{
-            background: #EFF6FF;
-            color: {NAVY};
-            border: 1px solid #BFDBFE;
-        }}
+            /* Medical-Grade KPI Cards */
+            .kpi-card {{
+                background: {WHITE};
+                border: 1px solid {BORDER};
+                border-top: 3px solid {NAVY};
+                border-radius: 10px;
+                padding: 1.05rem 1.15rem;
+                box-shadow: 0 1px 3px rgba(15, 41, 66, 0.05);
+                height: 100%;
+            }}
+            .kpi-card.teal {{ border-top-color: {TEAL}; }}
+            .kpi-card.crimson {{ border-top-color: {CRIMSON}; }}
+            .kpi-card.amber {{ border-top-color: {AMBER}; }}
+            .kpi-label {{
+                font-size: 0.76rem;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+                color: {MUTED} !important;
+                margin-bottom: 0.35rem;
+            }}
+            .kpi-value {{
+                font-size: 1.72rem;
+                font-weight: 800;
+                color: {NAVY} !important;
+                font-variant-numeric: tabular-nums;
+                line-height: 1.15;
+                margin-bottom: 0.3rem;
+            }}
+            .kpi-value.teal {{ color: {TEAL_DARK} !important; }}
+            .kpi-value.crimson {{ color: {CRIMSON} !important; }}
+            .kpi-value.amber {{ color: {AMBER} !important; }}
+            .kpi-sub {{
+                font-size: 0.81rem;
+                color: {SLATE} !important;
+                line-height: 1.35;
+            }}
 
-        /* Clinical Comparison Table */
-        table.clinical-table {{
-            width: 100%;
-            border-collapse: collapse;
-            background: {WHITE};
-            border: 1px solid {BORDER};
-            border-radius: 10px;
-            overflow: hidden;
-            font-size: 0.89rem;
-        }}
-        table.clinical-table th {{
-            background: {NAVY};
-            color: {WHITE};
-            text-align: left;
-            padding: 0.75rem 0.95rem;
-            font-weight: 700;
-            font-size: 0.82rem;
-            letter-spacing: 0.03em;
-            text-transform: uppercase;
-        }}
-        table.clinical-table th.mathecine-col {{
-            background: {TEAL_DARK};
-        }}
-        table.clinical-table td {{
-            padding: 0.72rem 0.95rem;
-            border-bottom: 1px solid {BORDER};
-            vertical-align: top;
-            line-height: 1.45;
-            color: {SLATE};
-        }}
-        table.clinical-table td.dim-col {{
-            font-weight: 700;
-            color: {NAVY};
-            width: 22%;
-            background: #F8FAFC;
-        }}
-        table.clinical-table td.mathecine-cell {{
-            background: #F0FDFA;
-            color: {NAVY};
-            font-weight: 500;
-        }}
-        table.clinical-table tr:last-child td {{
-            border-bottom: none;
-        }}
+            /* Section Titles & Callouts */
+            .section-heading {{
+                font-size: 1.25rem;
+                font-weight: 700;
+                color: {NAVY} !important;
+                margin: 1.35rem 0 0.25rem 0;
+                letter-spacing: -0.01em;
+            }}
+            .section-caption {{
+                font-size: 0.91rem;
+                color: {SLATE} !important;
+                margin-bottom: 0.9rem;
+                line-height: 1.45;
+            }}
+            .clinical-card {{
+                background: {WHITE};
+                border: 1px solid {BORDER};
+                border-radius: 10px;
+                padding: 1.15rem 1.3rem;
+                box-shadow: 0 1px 3px rgba(15, 41, 66, 0.04);
+                height: 100%;
+                color: {NAVY};
+            }}
+            .pos-card-muted {{
+                background: {WHITE};
+                border: 1px solid {BORDER};
+                border-left: 4px solid #94A3B8;
+                border-radius: 10px;
+                padding: 1.2rem 1.35rem;
+                height: 100%;
+                color: {NAVY};
+            }}
+            .pos-card-primary {{
+                background: {TEAL_BG};
+                border: 1px solid {TEAL_BORDER};
+                border-left: 4px solid {TEAL};
+                border-radius: 10px;
+                padding: 1.2rem 1.35rem;
+                height: 100%;
+                color: {NAVY};
+            }}
+            .privacy-banner {{
+                background: {TEAL_BG};
+                border: 1px solid {TEAL_BORDER};
+                border-left: 4px solid {TEAL};
+                border-radius: 10px;
+                padding: 0.9rem 1.15rem;
+                color: {NAVY} !important;
+                font-size: 0.9rem;
+                margin-bottom: 1rem;
+                line-height: 1.45;
+            }}
+            .verdict-pass {{
+                background: {TEAL_BG};
+                border: 1px solid {TEAL_BORDER};
+                border-left: 5px solid {TEAL};
+                border-radius: 10px;
+                padding: 1rem 1.2rem;
+                margin-bottom: 0.9rem;
+                color: {NAVY};
+            }}
+            .verdict-fail {{
+                background: {CRIMSON_BG};
+                border: 1px solid {CRIMSON_BORDER};
+                border-left: 5px solid {CRIMSON};
+                border-radius: 10px;
+                padding: 1rem 1.2rem;
+                margin-bottom: 0.9rem;
+                color: {NAVY};
+            }}
+            .verdict-warn {{
+                background: {AMBER_BG};
+                border: 1px solid {AMBER_BORDER};
+                border-left: 5px solid {AMBER};
+                border-radius: 10px;
+                padding: 1rem 1.2rem;
+                margin-bottom: 0.9rem;
+                color: {NAVY};
+            }}
 
-        /* Roadmap Bar */
-        .roadmap-grid {{
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 0.8rem;
-            margin-top: 0.6rem;
-        }}
-        @media (max-width: 900px) {{
-            .roadmap-grid {{ grid-template-columns: 1fr; }}
-        }}
-        .roadmap-item {{
-            background: {WHITE};
-            border: 1px solid {BORDER};
-            border-radius: 10px;
-            padding: 0.9rem 1rem;
-        }}
-        .roadmap-item.launch {{
-            background: linear-gradient(135deg, {NAVY} 0%, #115E59 100%);
-            color: {WHITE};
-            border-color: {TEAL};
-        }}
-        .roadmap-date {{
-            font-size: 0.76rem;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: {TEAL_DARK};
-            margin-bottom: 0.25rem;
-        }}
-        .roadmap-item.launch .roadmap-date {{
-            color: #99F6E4;
-        }}
-        .roadmap-title {{
-            font-size: 0.94rem;
-            font-weight: 700;
-            margin-bottom: 0.2rem;
-        }}
-        .roadmap-desc {{
-            font-size: 0.81rem;
-            color: {SLATE};
-            line-height: 1.4;
-        }}
-        .roadmap-item.launch .roadmap-desc {{
-            color: #E2E8F0;
-        }}
+            /* Workflow & Roadmap Cards */
+            .step-card {{
+                background: {WHITE};
+                border: 1px solid {BORDER};
+                border-radius: 10px;
+                padding: 1.1rem 1.15rem;
+                height: 100%;
+                box-shadow: 0 1px 2px rgba(15, 41, 66, 0.04);
+            }}
+            .step-num {{
+                display: inline-block;
+                font-size: 0.74rem;
+                font-weight: 800;
+                letter-spacing: 0.05em;
+                color: {TEAL_DARK} !important;
+                background: {TEAL_BG};
+                border: 1px solid {TEAL_BORDER};
+                border-radius: 6px;
+                padding: 0.18rem 0.5rem;
+                margin-bottom: 0.55rem;
+            }}
+            .step-title {{
+                font-size: 0.98rem;
+                font-weight: 700;
+                color: {NAVY} !important;
+                margin-bottom: 0.35rem;
+            }}
+            .step-body {{
+                font-size: 0.85rem;
+                color: {SLATE} !important;
+                line-height: 1.45;
+            }}
 
-        /* Tabs Polish */
-        .stTabs [data-baseweb="tab-list"] {{
-            gap: 0.5rem;
-            border-bottom: 2px solid {BORDER};
-            padding-bottom: 0.1rem;
-        }}
-        .stTabs [data-baseweb="tab"] {{
-            font-weight: 600;
-            font-size: 0.95rem;
-            color: {SLATE};
-            padding: 0.65rem 1.15rem;
-            border-radius: 8px 8px 0 0;
-        }}
-        .stTabs [aria-selected="true"] {{
-            color: {NAVY} !important;
-            background: {WHITE};
-            border: 1px solid {BORDER};
-            border-bottom: 3px solid {TEAL} !important;
-        }}
+            /* Gate Cards */
+            .gate-card {{
+                background: {WHITE};
+                border: 1px solid {BORDER};
+                border-radius: 10px;
+                padding: 1rem 1.05rem;
+                height: 100%;
+                box-shadow: 0 1px 2px rgba(15, 41, 66, 0.04);
+            }}
+            .gate-card.pass {{ border-top: 4px solid {TEAL}; }}
+            .gate-card.warn {{ border-top: 4px solid {AMBER}; }}
+            .gate-card.fail {{ border-top: 4px solid {CRIMSON}; }}
 
-        /* Footer */
-        .atlas-footer {{
-            margin-top: 2.5rem;
-            padding-top: 1.1rem;
-            border-top: 1px solid {BORDER};
-            font-size: 0.82rem;
-            color: {MUTED};
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            gap: 0.5rem;
-        }}
-        </style>
-        """,
+            /* Status Pills */
+            .badge {{
+                display: inline-block;
+                font-size: 0.74rem;
+                font-weight: 700;
+                padding: 0.16rem 0.55rem;
+                border-radius: 999px;
+                letter-spacing: 0.03em;
+                text-transform: uppercase;
+            }}
+            .badge-teal {{
+                background: {TEAL_BG};
+                color: {TEAL_DARK} !important;
+                border: 1px solid {TEAL_BORDER};
+            }}
+            .badge-amber {{
+                background: {AMBER_BG};
+                color: #B45309 !important;
+                border: 1px solid {AMBER_BORDER};
+            }}
+            .badge-crimson {{
+                background: {CRIMSON_BG};
+                color: {CRIMSON_DARK} !important;
+                border: 1px solid {CRIMSON_BORDER};
+            }}
+            .badge-navy {{
+                background: #EFF6FF;
+                color: {NAVY} !important;
+                border: 1px solid #BFDBFE;
+            }}
+
+            /* Clinical Comparison Table */
+            table.clinical-table {{
+                width: 100%;
+                border-collapse: collapse;
+                background: {WHITE};
+                border: 1px solid {BORDER};
+                border-radius: 10px;
+                overflow: hidden;
+                font-size: 0.89rem;
+            }}
+            table.clinical-table th {{
+                background: {NAVY};
+                color: {WHITE} !important;
+                text-align: left;
+                padding: 0.75rem 0.95rem;
+                font-weight: 700;
+                font-size: 0.82rem;
+                letter-spacing: 0.03em;
+                text-transform: uppercase;
+            }}
+            table.clinical-table th.mathecine-col {{
+                background: {TEAL_DARK};
+                color: {WHITE} !important;
+            }}
+            table.clinical-table td {{
+                padding: 0.72rem 0.95rem;
+                border-bottom: 1px solid {BORDER};
+                vertical-align: top;
+                line-height: 1.45;
+                color: {SLATE} !important;
+            }}
+            table.clinical-table td.dim-col {{
+                font-weight: 700;
+                color: {NAVY} !important;
+                width: 22%;
+                background: #F8FAFC;
+            }}
+            table.clinical-table td.mathecine-cell {{
+                background: #F0FDFA;
+                color: {NAVY} !important;
+                font-weight: 500;
+            }}
+            table.clinical-table tr:last-child td {{
+                border-bottom: none;
+            }}
+
+            /* Roadmap Bar */
+            .roadmap-grid {{
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 0.8rem;
+                margin-top: 0.6rem;
+            }}
+            @media (max-width: 900px) {{
+                .roadmap-grid {{ grid-template-columns: 1fr; }}
+            }}
+            .roadmap-item {{
+                background: {WHITE};
+                border: 1px solid {BORDER};
+                border-radius: 10px;
+                padding: 0.9rem 1rem;
+                color: {NAVY};
+            }}
+            .roadmap-item.launch {{
+                background: linear-gradient(135deg, {NAVY} 0%, #115E59 100%);
+                color: {WHITE} !important;
+                border-color: {TEAL};
+            }}
+            .roadmap-date {{
+                font-size: 0.76rem;
+                font-weight: 800;
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+                color: {TEAL_DARK} !important;
+                margin-bottom: 0.25rem;
+            }}
+            .roadmap-item.launch .roadmap-date {{
+                color: #99F6E4 !important;
+            }}
+            .roadmap-title {{
+                font-size: 0.94rem;
+                font-weight: 700;
+                color: {NAVY} !important;
+                margin-bottom: 0.2rem;
+            }}
+            .roadmap-item.launch .roadmap-title {{
+                color: {WHITE} !important;
+            }}
+            .roadmap-desc {{
+                font-size: 0.81rem;
+                color: {SLATE} !important;
+                line-height: 1.4;
+            }}
+            .roadmap-item.launch .roadmap-desc {{
+                color: #E2E8F0 !important;
+            }}
+
+            /* Tabs Polish */
+            .stTabs [data-baseweb="tab-list"] {{
+                gap: 0.5rem;
+                border-bottom: 2px solid {BORDER};
+                padding-bottom: 0.1rem;
+            }}
+            .stTabs [data-baseweb="tab"],
+            .stTabs [data-baseweb="tab"] p,
+            .stTabs [data-baseweb="tab"] span {{
+                font-weight: 600;
+                font-size: 0.95rem;
+                color: {SLATE} !important;
+                opacity: 1 !important;
+            }}
+            .stTabs [data-baseweb="tab"] {{
+                padding: 0.65rem 1.15rem;
+                border-radius: 8px 8px 0 0;
+            }}
+            .stTabs [aria-selected="true"],
+            .stTabs [aria-selected="true"] p,
+            .stTabs [aria-selected="true"] span {{
+                color: {NAVY} !important;
+            }}
+            .stTabs [aria-selected="true"] {{
+                background: {WHITE};
+                border: 1px solid {BORDER};
+                border-bottom: 3px solid {TEAL} !important;
+            }}
+
+            /* Footer */
+            .atlas-footer {{
+                margin-top: 2.5rem;
+                padding-top: 1.1rem;
+                border-top: 1px solid {BORDER};
+                font-size: 0.82rem;
+                color: {MUTED} !important;
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: space-between;
+                gap: 0.5rem;
+            }}
+            .atlas-footer strong {{
+                color: {NAVY} !important;
+            }}
+            </style>
+            """
+        ),
         unsafe_allow_html=True,
     )
 
@@ -674,6 +993,12 @@ def _cached_load_incoming_reports(reports_dir_str: str, signature: str) -> Any:
     """Load and validate consortium reports; auto-invalidates when folder signature changes."""
     _ = signature  # Explicit cache key binding
     return load_incoming_reports(Path(reports_dir_str))
+
+
+@st.cache_data(show_spinner=False)
+def _cached_template_csv_bytes() -> bytes:
+    """Cache the synthetic pre-cleaned template CSV so reruns stay lightweight on Cloud."""
+    return get_sample_csv_bytes(scenario="certified_ready", seed=42, n=250)
 
 
 def _render_live_watcher_if_enabled(reports_dir: Path, active_signature: str) -> None:
@@ -1269,11 +1594,695 @@ def build_earnings_curve(
 
 
 # ---------------------------------------------------------------------------
+# Zero-Experience Welcome, Pilot Run Status & Always-Open Volunteer Form
+# ---------------------------------------------------------------------------
+def render_beginner_welcome_and_volunteer_hub() -> None:
+    """Plain-English introduction to MATHECINE + always-open Pilot Run Volunteer form."""
+    st.markdown(
+        '<div class="section-heading">New to MATHECINE? Start Here (Zero Experience Needed)</div>'
+        '<div class="section-caption">'
+        "Everything you need to understand MATHECINE in 60 seconds—no coding, statistics, or AI background required."
+        "</div>",
+        unsafe_allow_html=True,
+    )
+
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        st.markdown(
+            _html(
+                """
+                <div class="beginner-card">
+                    <span class="beginner-step-tag">1. Why We Built MATHECINE</span>
+                    <h4 style="margin:0.2rem 0 0.45rem 0; color:#0F2942;">Medical AI Must Be Tested Locally</h4>
+                    <p style="margin:0; font-size:0.89rem; color:#475569; line-height:1.5;">
+                        Most medical AI tools (for Chest X-Ray TB, Diabetic Retinopathy, or Cancer screening)
+                        are built in Europe or the US. When used on Pakistani hospital scanners and rural clinics,
+                        accuracy often drops silently by <strong>10–18%</strong>. MATHECINE catches that drop
+                        <em>before</em> patients are harmed.
+                    </p>
+                </div>
+                """
+            ),
+            unsafe_allow_html=True,
+        )
+    with c2:
+        st.markdown(
+            _html(
+                """
+                <div class="beginner-card navy">
+                    <span class="beginner-step-tag">2. Two Simple Tools</span>
+                    <h4 style="margin:0.2rem 0 0.45rem 0; color:#0F2942;">Offline Lens + Public Atlas</h4>
+                    <p style="margin:0; font-size:0.89rem; color:#475569; line-height:1.5;">
+                        <strong>MATHECINE Lens</strong> runs <strong>100% offline</strong> inside a partner hospital—removing
+                        all names/CNICs and printing a 1-page Green/Yellow/Red <em>Clinical AI Nutrition Label</em>.<br>
+                        <strong>MATHECINE Atlas</strong> (this website) combines only tiny (<code>&lt;5 KB</code>)
+                        anonymous summaries into a national safety dashboard.
+                    </p>
+                </div>
+                """
+            ),
+            unsafe_allow_html=True,
+        )
+    with c3:
+        st.markdown(
+            _html(
+                """
+                <div class="beginner-card amber">
+                    <span class="beginner-step-tag">3. Pilot Run Open Now</span>
+                    <h4 style="margin:0.2rem 0 0.45rem 0; color:#0F2942;">Join as a Pilot Volunteer</h4>
+                    <p style="margin:0; font-size:0.89rem; color:#475569; line-height:1.5;">
+                        We are launching our <strong>MoLab Pakistan Pilot Run</strong> and welcoming volunteers—medical
+                        students, doctors, nurses, engineers, and beginners. Register in the open volunteer form below,
+                        then complete the <strong>10–20 min verified training</strong> in <strong>Tab 2</strong>!
+                    </p>
+                </div>
+                """
+            ),
+            unsafe_allow_html=True,
+        )
+
+    st.markdown("<div style='height:0.6rem;'></div>", unsafe_allow_html=True)
+
+    # Always-Open Pilot Run & Volunteer Sign-Up Form
+    gh_status = get_github_sync_status()
+    sync_pill = (
+        f"GitHub Sync Active ({_esc(gh_status['repo'])})"
+        if gh_status["configured"]
+        else "Saving Locally • GitHub Auto-Sync Ready"
+    )
+    st.markdown(
+        '<div class="section-heading">Pilot Run Launch — Looking for Volunteers (Open Form)</div>'
+        f'<div class="section-caption">'
+        "This volunteer form <strong>remains open continuously</strong> throughout the MoLab Pakistan Pilot Run. "
+        "No prior AI experience is required—we provide free 10–20 minute guided onboarding in Tab 2. "
+        f"<span class='badge badge-teal'>{sync_pill}</span>"
+        "</div>",
+        unsafe_allow_html=True,
+    )
+
+    vol_left, vol_right = st.columns([1.45, 0.9])
+    active_trn = st.session_state.get("training_session") or {}
+    active_receipt = (active_trn.get("submission_receipt") or {}).get("record") or {}
+    default_ver_code = str(active_receipt.get("verification_code", "") or "")
+    default_email = str(active_trn.get("email", "") or "")
+    default_name = str(active_trn.get("full_name", "") or "")
+
+    with vol_left:
+        with st.form("open_pilot_volunteer_form", clear_on_submit=False):
+            vc1, vc2 = st.columns(2)
+            with vc1:
+                v_name = st.text_input(
+                    "Full Name *",
+                    value=default_name,
+                    placeholder="e.g., Ayesha Khan / Dr. Bilal Ahmed",
+                    key="vol_full_name",
+                )
+            with vc2:
+                v_email = st.text_input(
+                    "Email Address *",
+                    value=default_email,
+                    placeholder="you@university.edu.pk",
+                    key="vol_email",
+                )
+
+            vc3, vc4 = st.columns(2)
+            with vc3:
+                v_city = st.text_input("City *", placeholder="Lahore / Islamabad / Karachi / Multan", key="vol_city")
+            with vc4:
+                v_country = st.text_input("Country *", value="Pakistan", key="vol_country")
+
+            vc5, vc6 = st.columns(2)
+            with vc5:
+                v_org = st.text_input(
+                    "University, Hospital, or Organization",
+                    placeholder="e.g., KEMU / NUST / District Hospital / Independent",
+                    key="vol_org",
+                )
+            with vc6:
+                v_exp = st.selectbox(
+                    "Current Experience Level *",
+                    options=VOLUNTEER_EXPERIENCE_LEVELS,
+                    index=0,
+                    key="vol_exp_level",
+                )
+
+            vc7, vc8 = st.columns([1.3, 0.7])
+            with vc7:
+                v_track = st.selectbox(
+                    "How Would You Like to Volunteer During the Pilot Run? *",
+                    options=VOLUNTEER_TRACKS,
+                    index=0,
+                    key="vol_track",
+                )
+            with vc8:
+                v_hours = st.slider(
+                    "Hours / Week",
+                    min_value=2,
+                    max_value=30,
+                    value=5,
+                    step=1,
+                    key="vol_hours",
+                )
+
+            v_ver_code = st.text_input(
+                "Training Verification Code (Optional — auto-filled if you completed Tab 2)",
+                value=default_ver_code,
+                placeholder="MLAB-XXXXXXXXXXXX (leave blank if you have not taken the 10–20 min training yet)",
+                key="vol_ver_code",
+            )
+            v_notes = st.text_area(
+                "Short Note (Why you'd like to join the MATHECINE Pilot Run)",
+                placeholder="No technical background required—tell us your interests or hospital/campus affiliation.",
+                height=80,
+                key="vol_notes",
+            )
+
+            submit_vol = st.form_submit_button(
+                "Join the Pilot Run as a Volunteer (Form Always Open)",
+                type="primary",
+                width="stretch",
+            )
+
+        if submit_vol:
+            try:
+                res = save_volunteer_submission(
+                    {
+                        "full_name": v_name,
+                        "email": v_email,
+                        "city": v_city,
+                        "country": v_country,
+                        "organization_or_university": v_org,
+                        "experience_level": v_exp,
+                        "volunteer_track": v_track,
+                        "hours_per_week": v_hours,
+                        "training_completed_flag": bool(v_ver_code.strip()),
+                        "training_verification_code": v_ver_code,
+                        "motivation_notes": v_notes,
+                    },
+                    csv_path=DEFAULT_VOLUNTEERS_CSV,
+                    sync_github=True,
+                )
+                rec = res["record"]
+                gh_info = res["github_sync"]
+                sync_note = (
+                    "Synced directly to MoLab Pakistan's GitHub repository."
+                    if gh_info.get("synced")
+                    else "Saved to local volunteer registry (`data/volunteer_submissions.csv`)."
+                )
+                st.success(
+                    f"Welcome to the MATHECINE Pilot Run! Your Volunteer ID is **{rec['volunteer_id']}**. "
+                    f"{sync_note} Next step: open **Tab 2 (10–20 Min Training Run)** to complete your "
+                    "email-verified training!"
+                )
+            except Exception as exc:
+                st.error(str(exc))
+
+    with vol_right:
+        with st.container(border=True):
+            st.markdown("**Pilot Run Volunteer Community (Aggregate Only)**")
+            st.caption("Open continuously from MoLab Pakistan. Zero personal names or emails are ever displayed publicly.")
+            vstats = get_aggregate_volunteer_stats(csv_path=DEFAULT_VOLUNTEERS_CSV)
+            tstats = get_aggregate_training_stats(csv_path=DEFAULT_TRAINING_CSV)
+
+            st.markdown(
+                _kpi_card_html(
+                    "Pilot Volunteers Registered",
+                    f"{vstats['total_volunteers']:,}",
+                    f"{vstats['trained_volunteers']:,} with verified training code attached",
+                    accent="teal",
+                    value_accent="teal",
+                ),
+                unsafe_allow_html=True,
+            )
+            st.markdown("<div style='height:0.55rem;'></div>", unsafe_allow_html=True)
+            st.markdown(
+                _kpi_card_html(
+                    "Verified Training Completions",
+                    f"{tstats['total_completed']:,}",
+                    (
+                        f"Avg score: {tstats['avg_score_pct']:.1f}% • Avg pace: {tstats['avg_duration_min']:.1f} min"
+                        if tstats["total_completed"] > 0
+                        else "Complete the 10–20 min guided run in Tab 2"
+                    ),
+                    accent="",
+                ),
+                unsafe_allow_html=True,
+            )
+            st.markdown("<div style='height:0.55rem;'></div>", unsafe_allow_html=True)
+
+            if vstats["by_track"]:
+                st.markdown("**Volunteers by Track (Aggregate)**")
+                trk_df = pd.DataFrame(
+                    [
+                        {"Track": k, "Count": v}
+                        for k, v in sorted(vstats["by_track"].items(), key=lambda x: -x[1])
+                    ]
+                )
+                st.dataframe(trk_df, width="stretch", hide_index=True)
+            else:
+                st.info(
+                    "**Next Recommended Step:** After signing up, click **Tab 2: 🎓 10–20 Min Training Run** "
+                    "to enter your email and earn your verified MoLab Pakistan completion certificate."
+                )
+
+    st.divider()
+
+
+# ---------------------------------------------------------------------------
+# Tab 2: Email-First 10–20 Min Guided Training Run (GitHub-Synced)
+# ---------------------------------------------------------------------------
+def render_tab_training_run() -> None:
+    """Interactive zero-experience 10-20 min training run gated by email registration first."""
+    gh_status = get_github_sync_status()
+    st.markdown(
+        '<div class="section-heading">MATHECINE 10–20 Minute Guided Training Run (Email-Verified)</div>'
+        '<div class="section-caption">'
+        "Designed for first-time visitors with <strong>zero prior AI experience</strong>. "
+        "Enter your email first to start your timestamped training session, walk through 4 plain-English interactive "
+        "modules (~10–20 min total), and submit your verified completion form directly to MoLab Pakistan's GitHub records."
+        "</div>",
+        unsafe_allow_html=True,
+    )
+
+    if gh_status["configured"]:
+        st.markdown(
+            f'<div class="verdict-pass">'
+            f'<strong style="color:{TEAL_DARK};">GitHub Training Sync Connected:</strong> '
+            f"Completed training logs automatically commit to <code>{_esc(gh_status['repo'])}</code> "
+            f"(branch <code>{_esc(gh_status['branch'])}</code> → <code>{_esc(gh_status['data_prefix'])}/training_completions.csv</code>)."
+            f"</div>",
+            unsafe_allow_html=True,
+        )
+    else:
+        st.markdown(
+            f'<div class="demo-notice">'
+            f"<strong>Storage Mode: Local CSV + GitHub Auto-Sync Ready.</strong> "
+            f"Training records save locally to <code>data/training_completions.csv</code> right now. "
+            f"MoLab coordinators can connect a GitHub repository in 2 minutes via <code>.streamlit/secrets.toml</code> "
+            f"(see <code>docs/GITHUB_TRAINING_SETUP.md</code>) so every trainee submission commits directly to GitHub."
+            f"</div>",
+            unsafe_allow_html=True,
+        )
+
+    session = st.session_state.get("training_session")
+
+    # ------------------------------------------------------------------
+    # STEP 1: MANDATORY EMAIL REGISTRATION GATE
+    # ------------------------------------------------------------------
+    st.markdown(
+        '<div class="section-heading" style="font-size:1.1rem;">Step 1 of 3 — Enter Your Email to Start Training</div>',
+        unsafe_allow_html=True,
+    )
+
+    if not session:
+        with st.container(border=True):
+            st.markdown(
+                "Please register your **email address** first. This starts your personal training clock and lets "
+                "MoLab Pakistan verify that you completed all 4 modules before submitting your training form."
+            )
+            with st.form("training_email_gate_form", clear_on_submit=False):
+                ec1, ec2 = st.columns(2)
+                with ec1:
+                    t_email = st.text_input(
+                        "Email Address (Required First) *",
+                        placeholder="your.name@hospital.edu.pk",
+                        key="trn_gate_email",
+                    )
+                with ec2:
+                    t_name = st.text_input(
+                        "Full Name *",
+                        placeholder="e.g., Dr. Sanaullah Khan / Fatima Noor",
+                        key="trn_gate_name",
+                    )
+                ec3, ec4 = st.columns(2)
+                with ec3:
+                    t_aff = st.text_input(
+                        "Hospital / University / Organization (Optional)",
+                        placeholder="e.g., Lahore General Hospital / NUST / Independent",
+                        key="trn_gate_aff",
+                    )
+                with ec4:
+                    t_role = st.selectbox(
+                        "Your Current Background *",
+                        options=VOLUNTEER_EXPERIENCE_LEVELS,
+                        index=0,
+                        key="trn_gate_role",
+                    )
+
+                begin_btn = st.form_submit_button(
+                    "Register Email & Start 10–20 Min Training Run",
+                    type="primary",
+                    width="stretch",
+                )
+
+            if begin_btn:
+                try:
+                    new_session = start_training_session(
+                        email=t_email,
+                        full_name=t_name,
+                        affiliation=t_aff,
+                        role_background=t_role,
+                        starts_csv_path=DEFAULT_TRAINING_STARTS_CSV,
+                        sync_github=gh_status["configured"],
+                    )
+                    st.session_state["training_session"] = new_session
+                    st.rerun()
+                except Exception as exc:
+                    st.error(str(exc))
+
+        # Show high-level preview of what's inside the 10-20 min curriculum before unlocking
+        st.markdown(
+            '<div class="section-caption" style="margin-top:0.6rem;">'
+            "<strong>What you will complete once you enter your email (~10–20 minutes total):</strong>"
+            "</div>",
+            unsafe_allow_html=True,
+        )
+        pcols = st.columns(4)
+        for col, mod in zip(pcols, TRAINING_MODULES):
+            with col:
+                st.markdown(
+                    f'<div class="step-card">'
+                    f'<div class="step-num">MODULE 0{mod["module_num"]} • {_esc(mod["estimated_minutes"])}</div>'
+                    f'<div class="step-title">{_esc(mod["title"].split(": ", 1)[-1])}</div>'
+                    f'<div class="step-body">{_esc(mod["summary"])}</div>'
+                    f"</div>",
+                    unsafe_allow_html=True,
+                )
+        return
+
+    # ------------------------------------------------------------------
+    # ACTIVE VERIFIED SESSION BAR
+    # ------------------------------------------------------------------
+    progress = evaluate_full_training_progress(session)
+    elapsed_sec = max(0, int(time.time() - float(session.get("started_epoch", time.time()))))
+    elapsed_mmss = f"{elapsed_sec // 60:02d}:{elapsed_sec % 60:02d}"
+
+    bar_col, reset_col = st.columns([4.2, 1.0])
+    with bar_col:
+        st.markdown(
+            f'<div class="training-status-bar">'
+            f'<span><span class="poll-dot"></span><strong>Trainee:</strong> {_esc(session["full_name"])} '
+            f'(<code>{_esc(session["email"])}</code>)</span>'
+            f'<span><strong>Session:</strong> <code>{_esc(session["session_id"])}</code></span>'
+            f'<span><strong>Elapsed:</strong> <strong>{elapsed_mmss}</strong> (target 10–20 min)</span>'
+            f'<span><strong>Modules:</strong> <strong>{progress["modules_completed_count"]}/{progress["total_modules"]}</strong></span>'
+            f'<span><strong>PHI Exercise:</strong> <strong>{"PASSED" if progress["phi_exercise_passed"] else "Pending"}</strong></span>'
+            f'<span><strong>Score:</strong> <strong>{progress["score_pct"]:.1f}%</strong></span>'
+            f"</div>",
+            unsafe_allow_html=True,
+        )
+    with reset_col:
+        if st.button("Switch Email / Reset", width="stretch", key="btn_reset_training_session"):
+            st.session_state.pop("training_session", None)
+            st.rerun()
+
+    # Visual progress bar (4 modules + 1 PHI hands-on check = 5 milestones)
+    milestones_done = progress["modules_completed_count"] + (1 if progress["phi_exercise_passed"] else 0)
+    st.progress(
+        milestones_done / 5.0,
+        text=f"Training Progress: {milestones_done}/5 milestones completed ({progress['correct_answers']}/{progress['total_questions']} checkpoint answers correct)",
+    )
+
+    # ------------------------------------------------------------------
+    # STEP 2: 4 GUIDED INTERACTIVE TRAINING MODULES
+    # ------------------------------------------------------------------
+    st.markdown(
+        '<div class="section-heading" style="font-size:1.1rem;">Step 2 of 3 — Complete All 4 Guided Modules (~10–20 Min Total)</div>',
+        unsafe_allow_html=True,
+    )
+
+    completed_map = session.get("completed_modules") or {}
+    first_incomplete_id = next(
+        (m["id"] for m in TRAINING_MODULES if m["id"] not in completed_map),
+        None,
+    )
+
+    for mod in TRAINING_MODULES:
+        mod_id = mod["id"]
+        mod_res = completed_map.get(mod_id)
+        is_done = mod_res is not None
+        status_tag = (
+            f"✅ Completed ({mod_res['correct']}/{mod_res['total']} correct)"
+            if is_done
+            else f"⏳ {mod['estimated_minutes']} — Complete Checkpoint"
+        )
+        # Auto-expand the first incomplete module (or Module 2 if PHI exercise still pending)
+        expand_default = (mod_id == first_incomplete_id) or (
+            mod.get("has_phi_exercise") and not progress["phi_exercise_passed"] and first_incomplete_id is None
+        )
+
+        with st.expander(f"{mod['title']}  —  {status_tag}", expanded=expand_default):
+            st.caption(f"Estimated reading & practice time: **{mod['estimated_minutes']}**")
+            st.markdown("**Learning Objectives:**")
+            for obj in mod["learning_objectives"]:
+                st.markdown(f"- {obj}")
+
+            for sec_title, sec_body in mod["sections"]:
+                st.markdown(
+                    f'<div class="clinical-card" style="margin:0.45rem 0;">'
+                    f'<strong style="color:{NAVY};">{_esc(sec_title)}</strong>'
+                    f"</div>",
+                    unsafe_allow_html=True,
+                )
+                st.markdown(sec_body)
+
+            # Hands-On PHI Spotting Exercise inside Module 2
+            if mod.get("has_phi_exercise"):
+                st.markdown("---")
+                st.markdown("#### Hands-On Practice: Spot the Patient Privacy (PHI) Columns")
+                st.caption(
+                    "Below is a mock Pakistani hospital CSV header preview (synthetic examples only). "
+                    "Select **ONLY the 4 columns containing Patient Identifiers (PHI)** that Gate 1 must strip:"
+                )
+                sample_tbl = pd.DataFrame(
+                    [
+                        {"Column Name": item["column"], "Example Value (Synthetic)": item["sample"]}
+                        for item in PHI_EXERCISE_COLUMNS
+                    ]
+                )
+                st.dataframe(sample_tbl, width="stretch", hide_index=True)
+
+                with st.form("phi_spotting_exercise_form", clear_on_submit=False):
+                    chosen_phi = st.multiselect(
+                        "Select all PHI columns that MUST be stripped by Gate 1 *",
+                        options=[item["column"] for item in PHI_EXERCISE_COLUMNS],
+                        default=(session.get("phi_exercise_selected") or []),
+                        placeholder="Choose the 4 columns that directly identify a patient...",
+                        key="trn_phi_multiselect",
+                    )
+                    check_phi_btn = st.form_submit_button(
+                        "Check My PHI Selection",
+                        type="primary",
+                    )
+                if check_phi_btn:
+                    phi_grade = grade_phi_spotting_exercise(chosen_phi)
+                    session["phi_exercise_selected"] = list(chosen_phi)
+                    session["phi_exercise_result"] = phi_grade
+                    st.session_state["training_session"] = session
+                    st.rerun()
+
+                existing_phi = session.get("phi_exercise_result")
+                if existing_phi:
+                    if existing_phi["passed"]:
+                        st.success(f"✅ {existing_phi['feedback']}")
+                    else:
+                        st.warning(f"⚠️ {existing_phi['feedback']} Adjust your selection above and re-check.")
+
+            # Checkpoint Questions for this Module
+            st.markdown("---")
+            st.markdown(f"#### Module {mod['module_num']} Checkpoint ({len(mod['questions'])} Questions)")
+            with st.form(f"form_checkpoint_{mod_id}", clear_on_submit=False):
+                mod_answers: dict[str, int] = {}
+                prev_details = {
+                    d["id"]: d.get("selected_index")
+                    for d in ((mod_res or {}).get("details") or [])
+                }
+                for q_idx, q in enumerate(mod["questions"], start=1):
+                    qid = q["id"]
+                    prev_sel = prev_details.get(qid)
+                    default_idx = int(prev_sel) if prev_sel is not None else 0
+                    st.markdown(f"**Q{q_idx}.** {q['prompt']}")
+                    picked = st.radio(
+                        label=f"Module {mod['module_num']} Question {q_idx}",
+                        options=list(range(len(q["options"]))),
+                        format_func=lambda i, opts=q["options"]: f"{chr(65 + i)}. {opts[i]}",
+                        index=default_idx,
+                        label_visibility="collapsed",
+                        key=f"trn_radio_{qid}",
+                    )
+                    mod_answers[qid] = int(picked)
+
+                check_mod_btn = st.form_submit_button(
+                    f"Save & Check Module {mod['module_num']} Answers",
+                    type="primary",
+                )
+
+            if check_mod_btn:
+                graded = grade_module_checkpoint(mod_id, mod_answers)
+                completed_map[mod_id] = graded
+                session["completed_modules"] = completed_map
+                st.session_state["training_session"] = session
+                st.rerun()
+
+            if mod_res:
+                for idx_d, det in enumerate(mod_res.get("details", []), start=1):
+                    icon = "✅" if det["is_correct"] else "❌"
+                    if det["is_correct"]:
+                        st.success(f"{icon} **Q{idx_d} Correct:** {det['explanation']}")
+                    else:
+                        st.error(f"{icon} **Q{idx_d} Review:** {det['explanation']} (You may retry above anytime.)")
+
+    # ------------------------------------------------------------------
+    # STEP 3: FINAL VERIFIED TRAINING SUBMISSION FORM (GITHUB SYNCED)
+    # ------------------------------------------------------------------
+    st.markdown(
+        '<div class="section-heading" style="font-size:1.1rem;">Step 3 of 3 — Submit Verified Training Completion Form</div>',
+        unsafe_allow_html=True,
+    )
+
+    progress = evaluate_full_training_progress(session)
+    sub_left, sub_right = st.columns([1.45, 0.9])
+
+    with sub_left:
+        if session.get("submitted") and session.get("submission_receipt"):
+            receipt_wrap = session["submission_receipt"]
+            rec = receipt_wrap["record"]
+            gh_info = receipt_wrap["github_sync"]
+            st.markdown(
+                f'<div class="verdict-pass">'
+                f'<strong style="color:{TEAL_DARK};">TRAINING VERIFIED &amp; SUBMITTED — Code: {_esc(rec["verification_code"])}</strong><br>'
+                f"Email: <code>{_esc(rec['email'])}</code> • Score: <strong>{rec['score_pct']:.1f}%</strong> "
+                f"({rec['correct_answers']}/{rec['total_questions']}) • Modules: <strong>{rec['modules_completed']}</strong> • "
+                f"Duration: <strong>{rec['elapsed_minutes']:.1f} min</strong><br>"
+                f"Storage Status: <strong>{_esc(gh_info.get('message', 'Saved'))}</strong>"
+                f"</div>",
+                unsafe_allow_html=True,
+            )
+            if gh_info.get("remote_url"):
+                st.markdown(f"🔗 **GitHub Record Location:** `{gh_info['remote_path']}`")
+            cert_txt = format_training_certificate_text(rec)
+            st.download_button(
+                label="⬇️ Download Verified Training Completion Receipt (.txt)",
+                data=cert_txt.encode("utf-8"),
+                file_name=f"MATHECINE_Training_{rec['verification_code']}.txt",
+                mime="text/plain",
+                type="primary",
+                width="stretch",
+            )
+            st.info(
+                "Your verification code has been automatically linked—you can also return to **Tab 1** "
+                "if you have not yet filled out the **Open Pilot Volunteer Form**."
+            )
+        elif not progress["ready_to_submit"]:
+            with st.container(border=True):
+                st.markdown("**Submission Form Locked Until Required Training Steps Are Complete**")
+                st.caption(
+                    f"Complete all 4 modules, pass the Module 2 PHI spotting exercise, and reach at least "
+                    f"{TRAINING_PASS_SCORE_PCT:.0f}% across the 10 checkpoints to unlock submission:"
+                )
+                for req in progress["missing_requirements"]:
+                    st.markdown(f"- ⬜ {req}")
+        else:
+            st.markdown(
+                f'<div class="verdict-pass">'
+                f'<strong style="color:{TEAL_DARK};">ALL TRAINING REQUIREMENTS COMPLETE!</strong> '
+                f"Score: <strong>{progress['score_pct']:.1f}%</strong> "
+                f"({progress['correct_answers']}/{progress['total_questions']}) • "
+                f"Elapsed: <strong>{progress['elapsed_minutes']:.1f} min</strong> "
+                f"({_esc(progress['pacing_status'])}). Submit below to log your verified completion."
+                f"</div>",
+                unsafe_allow_html=True,
+            )
+            with st.form("training_final_submission_form", clear_on_submit=False):
+                st.text_input("Verified Email", value=session["email"], disabled=True)
+                st.text_input("Trainee Name", value=session["full_name"], disabled=True)
+                trn_track = st.selectbox(
+                    "Preferred Pilot Run Volunteer Track",
+                    options=VOLUNTEER_TRACKS,
+                    index=0,
+                    key="trn_submit_track",
+                )
+                trn_feedback = st.text_area(
+                    "Optional Training Feedback or Questions for MoLab Pakistan",
+                    placeholder="Was anything unclear? Which Pakistani city or hospital are you joining from?",
+                    height=85,
+                    key="trn_submit_feedback",
+                )
+                attest = st.checkbox(
+                    "I confirm that I personally read and completed all 4 modules of the MATHECINE "
+                    "10–20 minute training run and agree to uphold strict Zero-PHI patient privacy.",
+                    value=False,
+                    key="trn_submit_attest",
+                )
+                submit_trn_btn = st.form_submit_button(
+                    "Submit Verified Training Form",
+                    type="primary",
+                    width="stretch",
+                )
+
+            if submit_trn_btn:
+                try:
+                    receipt_wrap = submit_completed_training(
+                        session=session,
+                        attestation_checked=attest,
+                        volunteer_interest_track=trn_track,
+                        feedback_notes=trn_feedback,
+                        csv_path=DEFAULT_TRAINING_CSV,
+                        sync_github=True,
+                    )
+                    session["submitted"] = True
+                    session["submission_receipt"] = receipt_wrap
+                    st.session_state["training_session"] = session
+                    st.rerun()
+                except Exception as exc:
+                    st.error(str(exc))
+
+    with sub_right:
+        with st.container(border=True):
+            st.markdown("**Verified Training Telemetry (Aggregate Only)**")
+            st.caption("Public metrics never show trainee names or email addresses.")
+            tstats = get_aggregate_training_stats(csv_path=DEFAULT_TRAINING_CSV)
+            st.markdown(
+                _kpi_card_html(
+                    "Verified Trainees",
+                    f"{tstats['total_completed']:,}",
+                    f"{tstats['passed_count']:,} passed (≥{TRAINING_PASS_SCORE_PCT:.0f}%)",
+                    accent="teal",
+                    value_accent="teal",
+                ),
+                unsafe_allow_html=True,
+            )
+            st.markdown("<div style='height:0.55rem;'></div>", unsafe_allow_html=True)
+            st.markdown(
+                _kpi_card_html(
+                    "Avg Score / Duration",
+                    f"{tstats['avg_score_pct']:.1f}%",
+                    f"Mean time: {tstats['avg_duration_min']:.1f} min",
+                    accent="",
+                ),
+                unsafe_allow_html=True,
+            )
+            st.markdown("<div style='height:0.55rem;'></div>", unsafe_allow_html=True)
+            with st.expander("Coordinator Note: Accessing Data on GitHub", expanded=False):
+                st.markdown(
+                    "Every submitted training run & volunteer form writes to:\n"
+                    "- `data/training_completions.csv`\n"
+                    "- `data/training_starts.csv`\n"
+                    "- `data/volunteer_submissions.csv`\n\n"
+                    "Add `[github]` (`token`, `repo`, `branch`) to `.streamlit/secrets.toml` or "
+                    "Streamlit Cloud Secrets (see `docs/GITHUB_TRAINING_SETUP.md`) to commit every row "
+                    "directly to your private MoLab Pakistan GitHub repository."
+                )
+
+
+# ---------------------------------------------------------------------------
 # Tab 1: Overview & How MATHECINE Works
 # ---------------------------------------------------------------------------
 def render_tab_overview(reports: list[Any], pooled_all: dict[str, Any] | None) -> None:
+    render_beginner_welcome_and_volunteer_hub()
+
     st.markdown(
-        '<div class="section-heading">Consortium Telemetry Snapshot</div>'
+        '<div class="section-heading">Consortium Pilot Telemetry Snapshot</div>'
         '<div class="section-caption">'
         "Live DerSimonian–Laird random-effects synthesis across all validated zero-PHI site "
         "summaries currently synced into MATHECINE Atlas."
@@ -1377,87 +2386,93 @@ def render_tab_overview(reports: list[Any], pooled_all: dict[str, Any] | None) -
     p1, p2 = st.columns(2)
     with p1:
         st.markdown(
-            """
-            <div class="pos-card-muted">
-                <span class="badge badge-navy">Upstream Pre-Training Layer</span>
-                <h4 style="margin:0.55rem 0 0.35rem 0; color:#0F2942;">
-                    Pre-Training Data Platforms (Scale AI, micro1, Mercor)
-                </h4>
-                <p style="margin:0; font-size:0.9rem; color:#475569; line-height:1.5;">
-                    Built to help frontier AI labs curate training corpora, annotate raw cloud-uploaded
-                    datasets, and run RLHF preference pipelines <strong>before</strong> a model ships.
-                    They do not operate behind LMIC hospital firewalls or issue regulatory local-shift
-                    certifications for Ministries of Health.
-                </p>
-            </div>
-            """,
+            _html(
+                """
+                <div class="pos-card-muted">
+                    <span class="badge badge-navy">Upstream Pre-Training Layer</span>
+                    <h4 style="margin:0.55rem 0 0.35rem 0; color:#0F2942;">
+                        Pre-Training Data Platforms (Scale AI, micro1, Mercor)
+                    </h4>
+                    <p style="margin:0; font-size:0.9rem; color:#475569; line-height:1.5;">
+                        Built to help frontier AI labs curate training corpora, annotate raw cloud-uploaded
+                        datasets, and run RLHF preference pipelines <strong>before</strong> a model ships.
+                        They do not operate behind LMIC hospital firewalls or issue regulatory local-shift
+                        certifications for Ministries of Health.
+                    </p>
+                </div>
+                """
+            ),
             unsafe_allow_html=True,
         )
     with p2:
         st.markdown(
-            """
-            <div class="pos-card-primary">
-                <span class="badge badge-teal">Post-Model Regulatory &amp; Clinical Layer</span>
-                <h4 style="margin:0.55rem 0 0.35rem 0; color:#0F2942;">
-                    MATHECINE (Offline Lens + Public Atlas)
-                </h4>
-                <p style="margin:0; font-size:0.9rem; color:#0F2942; line-height:1.5;">
-                    Purpose-built for <strong>post-model clinical AI validation, subgroup dataset-shift
-                    auditing, and local probability recalibration</strong> in Pakistan and LMICs. Raw
-                    patient records never leave the hospital firewall; only certified <code>&lt;5 KB</code>
-                    zero-PHI summaries enter the public Atlas.
-                </p>
-            </div>
-            """,
+            _html(
+                """
+                <div class="pos-card-primary">
+                    <span class="badge badge-teal">Post-Model Regulatory &amp; Clinical Layer</span>
+                    <h4 style="margin:0.55rem 0 0.35rem 0; color:#0F2942;">
+                        MATHECINE (Offline Lens + Public Atlas)
+                    </h4>
+                    <p style="margin:0; font-size:0.9rem; color:#0F2942; line-height:1.5;">
+                        Purpose-built for <strong>post-model clinical AI validation, subgroup dataset-shift
+                        auditing, and local probability recalibration</strong> in Pakistan and LMICs. Raw
+                        patient records never leave the hospital firewall; only certified <code>&lt;5 KB</code>
+                        zero-PHI summaries enter the public Atlas.
+                    </p>
+                </div>
+                """
+            ),
             unsafe_allow_html=True,
         )
 
     st.markdown("<div style='height:0.75rem;'></div>", unsafe_allow_html=True)
 
     st.markdown(
-        """
-        <table class="clinical-table">
-            <thead>
-                <tr>
-                    <th>Dimension</th>
-                    <th>Pre-Training Data Platforms (Scale AI, micro1, Mercor)</th>
-                    <th class="mathecine-col">MATHECINE (Post-Model Clinical AI Auditing for LMICs)</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td class="dim-col">Lifecycle Stage</td>
-                    <td>Pre-training data labeling, RLHF &amp; supervised fine-tuning</td>
-                    <td class="mathecine-cell">Post-model independent clinical validation, bias auditing &amp; deployment monitoring</td>
-                </tr>
-                <tr>
-                    <td class="dim-col">Primary Customer</td>
-                    <td>Frontier foundation-model labs &amp; commercial AI vendors</td>
-                    <td class="mathecine-cell">LMIC hospitals, Ministries of Health, DRAP/regulatory bodies &amp; oncology consortia</td>
-                </tr>
-                <tr>
-                    <td class="dim-col">Privacy Boundary</td>
-                    <td>Cloud uploads of raw data to distributed external annotator workspaces</td>
-                    <td class="mathecine-cell">100% offline execution behind hospital firewall (<code>MATHECINE Lens</code>) + <code>&lt;5 KB</code> Zero-PHI aggregate JSON sync</td>
-                </tr>
-                <tr>
-                    <td class="dim-col">Core Output</td>
-                    <td>Labeled training datasets &amp; preference pairs</td>
-                    <td class="mathecine-cell">1-Page Regulatory Clinical AI Nutrition Label (PDF) + Live DerSimonian–Laird Random-Effects Meta-Analysis</td>
-                </tr>
-                <tr>
-                    <td class="dim-col">Geographic Focus</td>
-                    <td>Predominantly US / European training &amp; benchmark ecosystems</td>
-                    <td class="mathecine-cell">Pakistan, South Asia &amp; low-resource LMIC urban/rural hospital networks</td>
-                </tr>
-                <tr>
-                    <td class="dim-col">Clinical Recalibration</td>
-                    <td>Out of scope (model behavior fixed at vendor shipping)</td>
-                    <td class="mathecine-cell">Site-specific Platt/Isotonic recalibration, Post-Recal ECE tracking &amp; recommended local operating thresholds</td>
-                </tr>
-            </tbody>
-        </table>
-        """,
+        _html(
+            """
+            <table class="clinical-table">
+                <thead>
+                    <tr>
+                        <th>Dimension</th>
+                        <th>Pre-Training Data Platforms (Scale AI, micro1, Mercor)</th>
+                        <th class="mathecine-col">MATHECINE (Post-Model Clinical AI Auditing for LMICs)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="dim-col">Lifecycle Stage</td>
+                        <td>Pre-training data labeling, RLHF &amp; supervised fine-tuning</td>
+                        <td class="mathecine-cell">Post-model independent clinical validation, bias auditing &amp; deployment monitoring</td>
+                    </tr>
+                    <tr>
+                        <td class="dim-col">Primary Customer</td>
+                        <td>Frontier foundation-model labs &amp; commercial AI vendors</td>
+                        <td class="mathecine-cell">LMIC hospitals, Ministries of Health, DRAP/regulatory bodies &amp; oncology consortia</td>
+                    </tr>
+                    <tr>
+                        <td class="dim-col">Privacy Boundary</td>
+                        <td>Cloud uploads of raw data to distributed external annotator workspaces</td>
+                        <td class="mathecine-cell">100% offline execution behind hospital firewall (<code>MATHECINE Lens</code>) + <code>&lt;5 KB</code> Zero-PHI aggregate JSON sync</td>
+                    </tr>
+                    <tr>
+                        <td class="dim-col">Core Output</td>
+                        <td>Labeled training datasets &amp; preference pairs</td>
+                        <td class="mathecine-cell">1-Page Regulatory Clinical AI Nutrition Label (PDF) + Live DerSimonian–Laird Random-Effects Meta-Analysis</td>
+                    </tr>
+                    <tr>
+                        <td class="dim-col">Geographic Focus</td>
+                        <td>Predominantly US / European training &amp; benchmark ecosystems</td>
+                        <td class="mathecine-cell">Pakistan, South Asia &amp; low-resource LMIC urban/rural hospital networks</td>
+                    </tr>
+                    <tr>
+                        <td class="dim-col">Clinical Recalibration</td>
+                        <td>Out of scope (model behavior fixed at vendor shipping)</td>
+                        <td class="mathecine-cell">Site-specific Platt/Isotonic recalibration, Post-Recal ECE tracking &amp; recommended local operating thresholds</td>
+                    </tr>
+                </tbody>
+            </table>
+            """
+        ),
         unsafe_allow_html=True,
     )
 
@@ -1519,30 +2534,32 @@ def render_tab_overview(reports: list[Any], pooled_all: dict[str, Any] | None) -
         unsafe_allow_html=True,
     )
     st.markdown(
-        """
-        <div class="roadmap-grid">
-            <div class="roadmap-item">
-                <div class="roadmap-date">Q1–Q2 2026</div>
-                <div class="roadmap-title">Offline Lens Standard</div>
-                <div class="roadmap-desc">4-Gate PHI/Schema engine and 1-page Clinical AI Nutrition Label specification finalized.</div>
+        _html(
+            """
+            <div class="roadmap-grid">
+                <div class="roadmap-item">
+                    <div class="roadmap-date">Q1–Q2 2026</div>
+                    <div class="roadmap-title">Offline Lens Standard</div>
+                    <div class="roadmap-desc">4-Gate PHI/Schema engine and 1-page Clinical AI Nutrition Label specification finalized.</div>
+                </div>
+                <div class="roadmap-item">
+                    <div class="roadmap-date">Q3 2026</div>
+                    <div class="roadmap-title">Multi-Center Pakistan Audits</div>
+                    <div class="roadmap-desc">Federated validation across Breast Oncology, Chest X-Ray TB, and Diabetic Retinopathy cohorts.</div>
+                </div>
+                <div class="roadmap-item">
+                    <div class="roadmap-date">Q4 2026</div>
+                    <div class="roadmap-title">Auditor Network &amp; Policy Briefs</div>
+                    <div class="roadmap-desc">Honey-pot certified clinical auditor onboarding and provincial health ministry review briefings.</div>
+                </div>
+                <div class="roadmap-item launch">
+                    <div class="roadmap-date">January 1, 2027</div>
+                    <div class="roadmap-title">Public Atlas Launch</div>
+                    <div class="roadmap-desc">Open LMIC post-model benchmarking registry live from Mathematical Oncology Lab Pakistan (MoLab).</div>
+                </div>
             </div>
-            <div class="roadmap-item">
-                <div class="roadmap-date">Q3 2026</div>
-                <div class="roadmap-title">Multi-Center Pakistan Audits</div>
-                <div class="roadmap-desc">Federated validation across Breast Oncology, Chest X-Ray TB, and Diabetic Retinopathy cohorts.</div>
-            </div>
-            <div class="roadmap-item">
-                <div class="roadmap-date">Q4 2026</div>
-                <div class="roadmap-title">Auditor Network &amp; Policy Briefs</div>
-                <div class="roadmap-desc">Honey-pot certified clinical auditor onboarding and provincial health ministry review briefings.</div>
-            </div>
-            <div class="roadmap-item launch">
-                <div class="roadmap-date">January 1, 2027</div>
-                <div class="roadmap-title">Public Atlas Launch</div>
-                <div class="roadmap-desc">Open LMIC post-model benchmarking registry live from Mathematical Oncology Lab Pakistan (MoLab).</div>
-            </div>
-        </div>
-        """,
+            """
+        ),
         unsafe_allow_html=True,
     )
 
@@ -1971,14 +2988,16 @@ def render_tab_readiness() -> None:
     )
 
     st.markdown(
-        """
-        <div class="privacy-banner">
-            <strong>Zero-Retention &amp; Zero-Row-Display Guarantee:</strong>
-            Uploaded CSVs are evaluated strictly in volatile memory to compute aggregate gate scores
-            and redacted PHI counts. Raw patient rows are <strong>never</strong> stored on disk,
-            transmitted, logged, or displayed anywhere in this interface.
-        </div>
-        """,
+        _html(
+            """
+            <div class="privacy-banner">
+                <strong>Zero-Retention &amp; Zero-Row-Display Guarantee:</strong>
+                Uploaded CSVs are evaluated strictly in volatile memory to compute aggregate gate scores
+                and redacted PHI counts. Raw patient rows are <strong>never</strong> stored on disk,
+                transmitted, logged, or displayed anywhere in this interface.
+            </div>
+            """
+        ),
         unsafe_allow_html=True,
     )
 
@@ -1995,7 +3014,7 @@ def render_tab_readiness() -> None:
                 key="readiness_csv_uploader",
                 help="Transient in-memory validation only. Never upload real unredacted patient data to public demos.",
             )
-            template_bytes = get_sample_csv_bytes(scenario="certified_ready", seed=42, n=250)
+            template_bytes = _cached_template_csv_bytes()
             st.download_button(
                 label="⬇ Download Sample CSV Template (Pre-Cleaned Schema)",
                 data=template_bytes,
@@ -2062,16 +3081,18 @@ def render_tab_readiness() -> None:
 
     if report is None:
         st.markdown(
-            """
-            <div class="clinical-card" style="text-align:center; padding:2rem 1.5rem; margin-top:0.8rem;">
-                <h4 style="margin:0 0 0.45rem 0; color:#0F2942;">Ready to Audit a Hospital Cohort</h4>
-                <p style="margin:0 auto; max-width:680px; color:#475569; font-size:0.93rem; line-height:1.55;">
-                    Upload a CSV on the left or click either <strong>Synthetic Pakistani Cohort</strong> button above
-                    to compute a live <strong>0–100% Data Readiness Score</strong> across Gate 1 (Privacy Guard),
-                    Gate 2 (Schema Integrity), Gate 3 (Clinical Quality), and Gate 4 (Subgroup Power).
-                </p>
-            </div>
-            """,
+            _html(
+                """
+                <div class="clinical-card" style="text-align:center; padding:2rem 1.5rem; margin-top:0.8rem;">
+                    <h4 style="margin:0 0 0.45rem 0; color:#0F2942;">Ready to Audit a Hospital Cohort</h4>
+                    <p style="margin:0 auto; max-width:680px; color:#475569; font-size:0.93rem; line-height:1.55;">
+                        Upload a CSV on the left or click either <strong>Synthetic Pakistani Cohort</strong> button above
+                        to compute a live <strong>0–100% Data Readiness Score</strong> across Gate 1 (Privacy Guard),
+                        Gate 2 (Schema Integrity), Gate 3 (Clinical Quality), and Gate 4 (Subgroup Power).
+                    </p>
+                </div>
+                """
+            ),
             unsafe_allow_html=True,
         )
         return
@@ -2807,19 +3828,56 @@ def render_tab_auditor_portal() -> None:
 def main() -> None:
     inject_clinical_css()
 
-    # Institutional Hero Header
+    # Institutional Hero Header with Official MoLab Pakistan Logo
+    logo_uri = _get_molab_logo_data_uri()
+    logo_html = (
+        f'<div class="masthead-logo-wrap">'
+        f'<img src="{logo_uri}" alt="MoLab Pakistan Logo" />'
+        f"</div>"
+        if logo_uri
+        else ""
+    )
     st.markdown(
-        """
-        <div class="atlas-masthead">
-            <div class="atlas-kicker">
-                Incubated at Mathematical Oncology Lab Pakistan (MoLab) • Launching January 1, 2027
+        _html(
+            f"""
+            <div class="atlas-masthead">
+                {logo_html}
+                <div class="masthead-body">
+                    <div class="atlas-kicker">
+                        An Initiative of Mathematical Oncology Lab Pakistan (MoLab Pakistan)
+                    </div>
+                    <h1 class="atlas-title">MATHECINE</h1>
+                    <p class="atlas-subtitle">
+                        Making Medical AI Safe &amp; Fair for Hospitals in Pakistan and LMICs —
+                        Offline Hospital Auditing (<strong>Lens</strong>) + Open Consortium Registry (<strong>Atlas</strong>)
+                    </p>
+                    <div class="masthead-pills">
+                        <span class="masthead-pill live">🚀 PILOT RUN LIVE</span>
+                        <span class="masthead-pill volunteer">🙋 LOOKING FOR VOLUNTEERS (OPEN)</span>
+                        <span class="masthead-pill">🎓 10–20 MIN VERIFIED TRAINING</span>
+                        <span class="masthead-pill">🔒 100% ZERO-PHI ARCHITECTURE</span>
+                    </div>
+                </div>
             </div>
-            <h1 class="atlas-title">MATHECINE Atlas</h1>
-            <p class="atlas-subtitle">
-                Post-Model Clinical AI Validation, Dataset-Shift Meta-Analysis &amp; Regulatory Benchmarking for LMICs
-            </p>
-        </div>
-        """,
+            """
+        ),
+        unsafe_allow_html=True,
+    )
+
+    st.markdown(
+        _html(
+            """
+            <div class="pilot-banner">
+                <strong>As of Launch — Pilot Run Active &amp; Looking for Volunteers:</strong>
+                New to MATHECINE with <strong>zero AI experience</strong>? Start on <strong>Tab 1</strong> to
+                learn how MATHECINE protects patients in 60 seconds and sign up via our always-open
+                <strong>Pilot Volunteer Form</strong>, then complete your email-verified
+                <strong>10–20 Minute Training Run</strong> in <strong>Tab 2</strong>.
+                <span style="color:#475569;">(Current leaderboard metrics use illustrative seed hospital summaries
+                ahead of live consortium audits.)</span>
+            </div>
+            """
+        ),
         unsafe_allow_html=True,
     )
 
@@ -2837,83 +3895,86 @@ def main() -> None:
     active_sites = int(pooled_all.get("site_count", len(reports))) if pooled_all else 0
     active_cases = int(pooled_all.get("total_cases", 0)) if pooled_all else 0
 
-    # Live Auto-Polling Status Strip & Controls
-    strip_col, btn_col, toggle_col = st.columns([3.3, 0.95, 1.05])
-    with strip_col:
-        st.markdown(
-            f'<div class="poll-strip">'
-            f'<span class="poll-item"><span class="poll-dot"></span><strong>Auto-Polling Active</strong></span>'
-            f'<span class="poll-item">Active Sites: <strong>{active_sites}</strong></span>'
-            f'<span class="poll-item">Validated Cases: <strong>{active_cases:,}</strong></span>'
-            f'<span class="poll-item">Last Polled: <strong>{_esc(loaded_at_str)}</strong></span>'
-            f'<span class="poll-item">Sync Hash: <span class="poll-mono">{_esc(sig_short)}</span></span>'
-            f"</div>",
-            unsafe_allow_html=True,
-        )
-    with btn_col:
-        if st.button("🔄 Check for New Reports", width="stretch", key="btn_check_reports"):
-            _cached_load_incoming_reports.clear()
-            st.rerun()
-    with toggle_col:
-        live_watch = st.toggle(
-            "Auto-watch (15s)",
-            value=False,
-            help="Automatically polls incoming_reports/ every 15 seconds and refreshes only if a new JSON report arrives.",
-            key="toggle_live_watch",
-        )
+    st.markdown("<div style='height:0.25rem;'></div>", unsafe_allow_html=True)
 
-    if live_watch:
-        _render_live_watcher_if_enabled(reports_dir, current_signature)
-
-    # Graceful notice for any quarantined / invalid incoming files (never showing raw contents)
-    if rejected_files:
-        with st.expander(
-            f"⚠️ {len(rejected_files)} incoming file(s) skipped by zero-PHI / schema validation",
-            expanded=False,
-        ):
-            for entry in rejected_files:
-                if isinstance(entry, dict):
-                    fname = _pick(entry, "filename", "file", "path", default="Unknown file")
-                    reason = _pick(entry, "reason", "error", "message", default="Schema or privacy gate failure")
-                    st.warning(f"**{fname}** — {reason}")
-                elif isinstance(entry, (tuple, list)) and len(entry) >= 2:
-                    st.warning(f"**{entry[0]}** — {entry[1]}")
-                else:
-                    st.warning(str(entry))
-
-    st.markdown("<div style='height:0.55rem;'></div>", unsafe_allow_html=True)
-
-    # 4 Interactive Public Platform Tabs
-    tab1, tab2, tab3, tab4 = st.tabs(
+    # 5 Beginner-First Public Platform Tabs
+    tab1, tab2, tab3, tab4, tab5 = st.tabs(
         [
-            "1. Overview & How MATHECINE Works",
-            "2. Live LMIC Benchmark Leaderboard",
-            "3. Interactive 4-Gate Data Readiness Validator",
-            "4. Sign Up as a Clinical / Data Auditor",
+            "1. Start Here — About & Pilot Volunteers",
+            "2. 10–20 Min Training Run (Email-Verified)",
+            "3. Live Pilot Benchmark Leaderboard",
+            "4. Interactive 4-Gate Data Readiness Checker",
+            "5. Clinical / Data Auditor Portal",
         ]
     )
 
     with tab1:
         render_tab_overview(reports, pooled_all)
     with tab2:
-        render_tab_leaderboard(reports)
+        render_tab_training_run()
     with tab3:
-        render_tab_readiness()
+        # Live Auto-Polling Status Strip & Controls cleanly situated inside Leaderboard tab
+        strip_col, btn_col, toggle_col = st.columns([3.3, 0.95, 1.05])
+        with strip_col:
+            st.markdown(
+                f'<div class="poll-strip">'
+                f'<span class="poll-item"><span class="poll-dot"></span><strong>Auto-Polling Active</strong></span>'
+                f'<span class="poll-item">Active Sites: <strong>{active_sites}</strong></span>'
+                f'<span class="poll-item">Validated Cases: <strong>{active_cases:,}</strong></span>'
+                f'<span class="poll-item">Last Polled: <strong>{_esc(loaded_at_str)}</strong></span>'
+                f'<span class="poll-item">Sync Hash: <span class="poll-mono">{_esc(sig_short)}</span></span>'
+                f"</div>",
+                unsafe_allow_html=True,
+            )
+        with btn_col:
+            if st.button("🔄 Check for New Reports", width="stretch", key="btn_check_reports"):
+                _cached_load_incoming_reports.clear()
+                st.rerun()
+        with toggle_col:
+            live_watch = st.toggle(
+                "Auto-watch (15s)",
+                value=False,
+                help="Automatically polls incoming_reports/ every 15 seconds and refreshes only if a new JSON report arrives.",
+                key="toggle_live_watch",
+            )
+        if live_watch:
+            _render_live_watcher_if_enabled(reports_dir, current_signature)
+
+        if rejected_files:
+            with st.expander(
+                f"⚠️ {len(rejected_files)} incoming file(s) skipped by zero-PHI / schema validation",
+                expanded=False,
+            ):
+                for entry in rejected_files:
+                    if isinstance(entry, dict):
+                        fname = _pick(entry, "filename", "file", "path", default="Unknown file")
+                        reason = _pick(entry, "reason", "error", "message", default="Schema or privacy gate failure")
+                        st.warning(f"**{fname}** — {reason}")
+                    elif isinstance(entry, (tuple, list)) and len(entry) >= 2:
+                        st.warning(f"**{entry[0]}** — {entry[1]}")
+                    else:
+                        st.warning(str(entry))
+
+        render_tab_leaderboard(reports)
     with tab4:
+        render_tab_readiness()
+    with tab5:
         render_tab_auditor_portal()
 
     # Institutional Footer
     st.markdown(
-        """
-        <div class="atlas-footer">
-            <span>
-                <strong>MATHECINE Atlas</strong> • Post-Model Clinical AI Validation &amp; Benchmarking for LMICs
-            </span>
-            <span>
-                Incubated at Mathematical Oncology Lab Pakistan (MoLab) • Public Launch: January 1, 2027 • Zero-PHI Architecture
-            </span>
-        </div>
-        """,
+        _html(
+            """
+            <div class="atlas-footer">
+                <span>
+                    <strong>MATHECINE (Lens + Atlas)</strong> • An Initiative of Mathematical Oncology Lab Pakistan (MoLab Pakistan)
+                </span>
+                <span>
+                    Pilot Run Active • Volunteers Open • 10–20 Min Email-Verified Training • Zero-PHI Architecture
+                </span>
+            </div>
+            """
+        ),
         unsafe_allow_html=True,
     )
 

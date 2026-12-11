@@ -1,0 +1,17 @@
+.venv/
+venv/
+env/
+.git/
+__pycache__/
+*.pyc
+.pytest_cache/
+tests/
+run_atlas.bat
+.streamlit/secrets.toml
+data/auditor_applications.csv
+data/training_completions.csv
+data/training_starts.csv
+data/volunteer_submissions.csv
+*.log
+.DS_Store
+Thumbs.db
